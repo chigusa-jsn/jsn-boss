@@ -69,11 +69,9 @@ public class AscendedDragonRenderer extends EnderDragonRenderer {
         if (extra == 0) return;
 
         Vec3 me = new Vec3(Mth.lerp(partial, d.xo, d.getX()), Mth.lerp(partial, d.yo, d.getY()), Mth.lerp(partial, d.zo, d.getZ()));
-        Vec3 h0 = AscendedDragon.headPos(d, 0, partial);
-        Vec3 body = new Vec3(Mth.lerp(partial, d.body.xo, d.body.getX()), Mth.lerp(partial, d.body.yo, d.body.getY()), Mth.lerp(partial, d.body.zo, d.body.getZ()));
-        Vec3 fwd = h0.subtract(body).multiply(1, 0, 1);
-        fwd = fwd.lengthSqr() < 1e-4 ? new Vec3(0, 0, 1) : fwd.normalize();
+        Vec3 fwd = AscendedDragon.forwardOf(d, partial);
         Vec3 side = new Vec3(-fwd.z, 0, fwd.x);
+        Vec3 base = AscendedDragon.neckBase(d, partial);
         float facing = (float) Math.atan2(fwd.x, fwd.z);
         float time = d.tickCount + partial;
         int hurt = OverlayTexture.pack(0.0F, d.hurtTime > 0);
@@ -81,13 +79,13 @@ public class AscendedDragonRenderer extends EnderDragonRenderer {
         for (int i = 1; i <= extra; i++) {
             Vec3 hp = AscendedDragon.headPos(d, i, partial).add(0, Math.sin(time * 0.08 + i) * 0.3, 0);
             double s = (i == 1 || i == 3) ? -1 : 1;
-            Vec3 shoulder = body.add(side.scale(s * (i <= 2 ? 1.5 : 2.5))).add(fwd.scale(1.5)).add(0, 1.0, 0);
+            Vec3 shoulder = base.add(side.scale(s * (i <= 2 ? 0.8 : 1.6))).subtract(fwd.scale(0.8));
             // 首：肩から頭までをなめらかな曲線にして、8つの節をすき間なくつなぐ
             int seg = 8;
             Vec3[] pts = new Vec3[seg + 1];
             for (int k = 0; k <= seg; k++) {
                 double f = k / (double) seg;
-                pts[k] = shoulder.lerp(hp, f).add(0, Math.sin(f * Math.PI) * 1.2, 0);
+                pts[k] = shoulder.lerp(hp, f).add(0, Math.sin(f * Math.PI) * 0.8, 0);
             }
             for (int k = 0; k < seg; k++) {
                 Vec3 a = pts[k], b = pts[k + 1];
@@ -110,7 +108,7 @@ public class AscendedDragonRenderer extends EnderDragonRenderer {
             Vec3 at = hp.subtract(me);
             pose.pushPose();
             pose.translate(at.x, at.y, at.z);
-            pose.mulPose(Axis.YP.rotation(facing + (float) (s * (i <= 2 ? 0.15 : 0.3))));
+            pose.mulPose(Axis.YP.rotation(facing + (float) (s * (i <= 2 ? 0.08 : 0.18))));
             pose.mulPose(Axis.XP.rotation((float) Math.sin(time * 0.1 + i * 1.3) * 0.12F));
             pose.scale(-1, -1, 1);     // モデルの決まり（Y が下向き）に合わせる
             head.render(pose, buffers.getBuffer(RenderType.entityCutoutNoCull(TEX)), light, hurt, TINT[i]);

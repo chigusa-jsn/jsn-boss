@@ -103,18 +103,31 @@ public final class AscendedDragon {
         return f > 2.0F / 3 ? 1 : f > 1.0F / 3 ? 2 : 3;
     }
 
-    /** 首の位置（サーバーとクライアントで同じ計算）。i=0 が真ん中（バニラの首）、1〜4 が足された首 */
-    public static Vec3 headPos(EnderDragon d, int i, float partial) {
-        EnderDragonPart head = d.head, body = d.body;
-        Vec3 h = new Vec3(Mth.lerp(partial, head.xo, head.getX()), Mth.lerp(partial, head.yo, head.getY()), Mth.lerp(partial, head.zo, head.getZ()));
-        if (i == 0) return h;
+    /** ドラゴンの体の前の向き（体の向きから。真ん中の頭が横を向いても変わらない） */
+    public static Vec3 forwardOf(EnderDragon d, float partial) {
+        float yaw = Mth.rotLerp(partial, d.yRotO, d.getYRot()) * Mth.DEG_TO_RAD;
+        return new Vec3(Mth.sin(yaw), 0, -Mth.cos(yaw));
+    }
+
+    /** 首の根元（体の前、肩のあたり） */
+    public static Vec3 neckBase(EnderDragon d, float partial) {
+        EnderDragonPart body = d.body;
         Vec3 b = new Vec3(Mth.lerp(partial, body.xo, body.getX()), Mth.lerp(partial, body.yo, body.getY()), Mth.lerp(partial, body.zo, body.getZ()));
-        Vec3 fwd = h.subtract(b).multiply(1, 0, 1);
-        fwd = fwd.lengthSqr() < 1e-4 ? new Vec3(0, 0, 1) : fwd.normalize();
+        return b.add(forwardOf(d, partial).scale(2.0)).add(0, 1.2, 0);
+    }
+
+    /**
+     * 首の位置（サーバーとクライアントで同じ計算）。i=0 が真ん中（バニラの首）、1〜4 が足された首。
+     * 足された首は体の前に、内側（1・2）と外側（3・4）に並ぶ。
+     */
+    public static Vec3 headPos(EnderDragon d, int i, float partial) {
+        EnderDragonPart head = d.head;
+        if (i == 0) return new Vec3(Mth.lerp(partial, head.xo, head.getX()), Mth.lerp(partial, head.yo, head.getY()), Mth.lerp(partial, head.zo, head.getZ()));
+        Vec3 fwd = forwardOf(d, partial);
         Vec3 side = new Vec3(-fwd.z, 0, fwd.x);
         double s = (i == 1 || i == 3) ? -1 : 1;
-        double out = i <= 2 ? 4.0 : 8.0, back = i <= 2 ? 1.0 : 3.0, up = i <= 2 ? 0.6 : 0.2;
-        return h.add(side.scale(s * out)).subtract(fwd.scale(back)).add(0, up, 0);
+        double out = i <= 2 ? 2.6 : 5.0, ahead = i <= 2 ? 5.0 : 3.8, up = i <= 2 ? 0.4 : -0.2;
+        return neckBase(d, partial).add(fwd.scale(ahead)).add(side.scale(s * out)).add(0, up, 0);
     }
 
     // ============================================================ 出現
