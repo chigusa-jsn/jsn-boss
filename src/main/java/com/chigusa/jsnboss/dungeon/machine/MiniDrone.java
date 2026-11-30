@@ -13,7 +13,7 @@ import net.minecraft.world.level.Level;
 
 import java.util.List;
 
-/** 小型ドローン（弱い敵・HP60）。離れたところを飛んで光弾を撃つ */
+/** 小型ドローン（弱い敵・HP60）。離れたところを飛んで、状態異常つきの光弾を撃つ */
 public class MiniDrone extends DungeonMob {
     static final Move SHOOT = new Move("shoot", 16, 30, 1, 18, 1, true);
     private static final List<Move> MOVES = List.of(SHOOT);
@@ -38,7 +38,8 @@ public class MiniDrone extends DungeonMob {
     protected void tickMove(Move m, int t, LivingEntity target) {
         if (t == 7 && target != null) {
             face(target, 40);
-            DroneShotEntity.shoot(this, eyePos().add(aim(target).scale(0.6)), target, 3.0F, false);
+            // 撃つたびに状態異常の種類をランダムで選ぶ（弾の色でわかる）
+            DroneShotEntity.shoot(this, eyePos().add(aim(target).scale(0.6)), target, 3.0F, false, 1 + getRandom().nextInt(DroneShotEntity.EFFECT_COUNT));
             playSound(SoundEvents.DISPENSER_LAUNCH, 0.5F, 1.8F);
         }
     }
