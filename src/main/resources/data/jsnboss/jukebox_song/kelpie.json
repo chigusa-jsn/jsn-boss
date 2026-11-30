@@ -1,0 +1,8 @@
+{
+  "sound_event": "jsnboss:music.kelpie",
+  "description": {
+    "translate": "jukebox_song.jsnboss.kelpie"
+  },
+  "length_in_seconds": 29.6,
+  "comparator_output": 3
+}

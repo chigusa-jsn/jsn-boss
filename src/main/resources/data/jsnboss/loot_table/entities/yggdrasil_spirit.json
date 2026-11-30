@@ -95,6 +95,24 @@
           ]
         }
       ]
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "jsnboss:music_disc_spirit_phase4"
+        }
+      ]
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "jsnboss:music_disc_spirit_phase5"
+        }
+      ]
     }
   ]
 }

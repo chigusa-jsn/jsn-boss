@@ -42,6 +42,7 @@ public final class BossSetup {
         ModMobs.init();
         com.chigusa.jsnboss.registry.ModDungeon.init();
         com.chigusa.jsnboss.registry.ModEmblems.init();
+        com.chigusa.jsnboss.registry.ModDiscs.init();
         com.chigusa.jsnboss.registry.ModThemed.init();
         ModEntities.ENTITY_TYPES.register(modBus);
         ModItems.ITEMS.register(modBus);

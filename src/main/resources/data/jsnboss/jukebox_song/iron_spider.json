@@ -1,0 +1,8 @@
+{
+  "sound_event": "jsnboss:music.iron_spider",
+  "description": {
+    "translate": "jukebox_song.jsnboss.iron_spider"
+  },
+  "length_in_seconds": 48.7,
+  "comparator_output": 13
+}

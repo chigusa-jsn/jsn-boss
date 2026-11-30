@@ -1,0 +1,8 @@
+{
+  "sound_event": "jsnboss:music.dark_mage",
+  "description": {
+    "translate": "jukebox_song.jsnboss.dark_mage"
+  },
+  "length_in_seconds": 39.1,
+  "comparator_output": 4
+}

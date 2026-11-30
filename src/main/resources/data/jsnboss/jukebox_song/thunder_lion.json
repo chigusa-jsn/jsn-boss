@@ -1,0 +1,8 @@
+{
+  "sound_event": "jsnboss:music.thunder_lion",
+  "description": {
+    "translate": "jukebox_song.jsnboss.thunder_lion"
+  },
+  "length_in_seconds": 41.0,
+  "comparator_output": 8
+}

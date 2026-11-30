@@ -1,0 +1,8 @@
+{
+  "sound_event": "jsnboss:music.ender_sentinel",
+  "description": {
+    "translate": "jukebox_song.jsnboss.ender_sentinel"
+  },
+  "length_in_seconds": 48.0,
+  "comparator_output": 10
+}

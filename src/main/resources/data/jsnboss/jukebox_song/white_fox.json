@@ -1,0 +1,8 @@
+{
+  "sound_event": "jsnboss:music.white_fox",
+  "description": {
+    "translate": "jukebox_song.jsnboss.white_fox"
+  },
+  "length_in_seconds": 44.2,
+  "comparator_output": 6
+}

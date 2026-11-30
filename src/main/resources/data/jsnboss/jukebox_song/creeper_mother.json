@@ -1,0 +1,8 @@
+{
+  "sound_event": "jsnboss:music.creeper_mother",
+  "description": {
+    "translate": "jukebox_song.jsnboss.creeper_mother"
+  },
+  "length_in_seconds": 45.4,
+  "comparator_output": 11
+}

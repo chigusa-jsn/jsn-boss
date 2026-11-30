@@ -1,0 +1,8 @@
+{
+  "sound_event": "jsnboss:music.fire_knight",
+  "description": {
+    "translate": "jukebox_song.jsnboss.fire_knight"
+  },
+  "length_in_seconds": 42.0,
+  "comparator_output": 1
+}

@@ -1,0 +1,8 @@
+{
+  "sound_event": "jsnboss:music.spirit_phase4",
+  "description": {
+    "translate": "jukebox_song.jsnboss.spirit_phase4"
+  },
+  "length_in_seconds": 46.7,
+  "comparator_output": 1
+}

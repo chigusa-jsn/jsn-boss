@@ -1,0 +1,8 @@
+{
+  "sound_event": "jsnboss:music.fallen_valkyrie",
+  "description": {
+    "translate": "jukebox_song.jsnboss.fallen_valkyrie"
+  },
+  "length_in_seconds": 39.5,
+  "comparator_output": 14
+}

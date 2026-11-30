@@ -8,7 +8,14 @@
           "type": "minecraft:item",
           "name": "minecraft:blaze_rod",
           "functions": [
-            { "function": "minecraft:set_count", "count": { "type": "minecraft:uniform", "min": 6, "max": 12 } }
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "type": "minecraft:uniform",
+                "min": 6,
+                "max": 12
+              }
+            }
           ]
         }
       ]
@@ -20,8 +27,24 @@
           "type": "minecraft:item",
           "name": "minecraft:netherite_scrap",
           "functions": [
-            { "function": "minecraft:set_count", "count": { "type": "minecraft:uniform", "min": 1, "max": 2 } }
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "type": "minecraft:uniform",
+                "min": 1,
+                "max": 2
+              }
+            }
           ]
+        }
+      ]
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "jsnboss:music_disc_fire_knight"
         }
       ]
     }

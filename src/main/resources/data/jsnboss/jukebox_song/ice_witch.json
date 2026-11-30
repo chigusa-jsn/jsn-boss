@@ -1,0 +1,8 @@
+{
+  "sound_event": "jsnboss:music.ice_witch",
+  "description": {
+    "translate": "jukebox_song.jsnboss.ice_witch"
+  },
+  "length_in_seconds": 33.6,
+  "comparator_output": 2
+}

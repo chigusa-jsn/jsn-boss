@@ -1,0 +1,8 @@
+{
+  "sound_event": "jsnboss:music.fenrir",
+  "description": {
+    "translate": "jukebox_song.jsnboss.fenrir"
+  },
+  "length_in_seconds": 32.4,
+  "comparator_output": 12
+}

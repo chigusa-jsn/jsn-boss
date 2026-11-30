@@ -72,6 +72,15 @@
           ]
         }
       ]
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "jsnboss:music_disc_kelpie"
+        }
+      ]
     }
   ]
 }

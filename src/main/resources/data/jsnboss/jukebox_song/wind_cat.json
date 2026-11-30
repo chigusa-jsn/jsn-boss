@@ -1,0 +1,8 @@
+{
+  "sound_event": "jsnboss:music.wind_cat",
+  "description": {
+    "translate": "jukebox_song.jsnboss.wind_cat"
+  },
+  "length_in_seconds": 37.3,
+  "comparator_output": 7
+}

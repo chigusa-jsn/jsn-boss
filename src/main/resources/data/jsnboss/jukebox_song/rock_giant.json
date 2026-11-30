@@ -1,0 +1,8 @@
+{
+  "sound_event": "jsnboss:music.rock_giant",
+  "description": {
+    "translate": "jukebox_song.jsnboss.rock_giant"
+  },
+  "length_in_seconds": 56.0,
+  "comparator_output": 9
+}

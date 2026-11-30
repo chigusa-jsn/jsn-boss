@@ -33,6 +33,7 @@ public final class ModTabs {
                 out.accept(ModItems.YGGDRASIL_SPAWN_EGG.get());
                 out.accept(ModItems.YGGDRASIL_SPIRIT_SPAWN_EGG.get());
                 out.accept(ModItems.KELPIE_SPAWN_EGG.get());
+                for (var d : ModDiscs.DISCS.values()) out.accept(d.get());
             })
             .build());
 
