@@ -32,6 +32,9 @@ import java.util.UUID;
 @EventBusSubscriber(modid = BossConstants.MODID, value = Dist.CLIENT)
 public final class BossBarRenderer {
 
+    /** 1本のバーを小さなゲージに分けるボス → 小さなゲージ1つぶんの HP */
+    private static final Map<String, Float> SUB_GAUGE = Map.of("yggdrasil", 500.0F, "yggdrasil_spirit", 500.0F);
+
     /** ボス → バーの本数 */
     private static final Map<String, Integer> STAGES = new HashMap<>();
     static {
@@ -93,8 +96,21 @@ public final class BossBarRenderer {
         RenderSystem.defaultBlendFunc();
         // 空の帯 → 遅れて減る帯 → 今のバー → 枠
         g.blit(tex, wx, wy, WIN_W, WIN_H, 484, 16, 16, 14, TEX_W, TEX_H);
-        int fw = Math.round(WIN_W * st.shown);
-        int tw = Math.round(WIN_W * st.trail);
+        float shown = st.shown, trail = st.trail;
+        int pips = left;
+        // レイドのボス（ユグドラシル）：1本を 500 ずつの小さなゲージに分け、控えのゲージを玉で見せる（4500 なら玉9個）
+        float barMaxHp = barMax(boss, left, bar);
+        if (SUB_GAUGE.containsKey(boss) && barMaxHp > 0) {
+            float sub = SUB_GAUGE.get(boss);
+            float hp = Mth.clamp(bar.getProgress(), 0, 1) * barMaxHp;
+            int n = Math.max(1, (int) Math.ceil(hp / sub - 1e-4));          // 今のゲージを含めた残りの数
+            float base = (n - 1) * sub;
+            shown = Mth.clamp((st.shown * barMaxHp - base) / sub, 0, 1);
+            trail = Mth.clamp((st.trail * barMaxHp - base) / sub, 0, 1);
+            pips = hp <= 0 ? 0 : n - 1;
+        }
+        int fw = Math.round(WIN_W * shown);
+        int tw = Math.round(WIN_W * trail);
         if (tw > fw) g.fill(wx + fw, wy, wx + tw, wy + WIN_H, TRAIL_COLOR);
         if (fw > 0) g.blit(tex, wx, wy, fw, WIN_H, 484, 0, 16, 14, TEX_W, TEX_H);
         if (now < st.flashUntil) {
@@ -103,7 +119,7 @@ public final class BossBarRenderer {
         }
         g.blit(tex, x0, y0, FRAME_W, FRAME_H, 0, 0, 480, 64, TEX_W, TEX_H);
         // 控えのバー
-        for (int i = 0; i < left; i++) {
+        for (int i = 0; i < pips; i++) {
             g.blit(tex, x0 + 40 + i * 8, y0 + 25, 6, 6, 484, 32, 12, 12, TEX_W, TEX_H);
         }
         RenderSystem.disableBlend();
@@ -113,7 +129,7 @@ public final class BossBarRenderer {
         g.drawString(font, name, wx + WIN_W / 2 - font.width(name) / 2, y0, 0xFFFFFF);
 
         // 今のバーの残り HP（バーの右下に小さく）
-        float barMax = barMax(boss, left, bar);
+        float barMax = barMaxHp;
         if (barMax > 0) {
             String text = (int) Math.ceil(Mth.clamp(bar.getProgress(), 0, 1) * barMax) + " / " + Math.round(barMax);
             g.pose().pushPose();
