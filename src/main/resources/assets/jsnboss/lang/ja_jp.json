@@ -518,5 +518,9 @@
   "entity.jsnboss.minotaur_magic": "魔法の牛",
   "item.jsnboss.minotaur_spawn_egg": "三面六臂のミノタウロスのスポーンエッグ",
   "item.jsnboss.music_disc_minotaur": "ボス曲のレコード",
-  "jukebox_song.jsnboss.minotaur": "JSN Boss - 迷宮の三面王"
+  "jukebox_song.jsnboss.minotaur": "JSN Boss - 迷宮の三面王",
+  "entity.jsnboss.night_bird": "夜翼の大怪鳥",
+  "item.jsnboss.night_bird_spawn_egg": "夜翼の大怪鳥のスポーンエッグ",
+  "item.jsnboss.music_disc_night_bird": "ボス曲のレコード",
+  "jukebox_song.jsnboss.night_bird": "JSN Boss - 明けない夜の翼"
 }

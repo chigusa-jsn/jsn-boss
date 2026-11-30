@@ -27,6 +27,7 @@ SONGS = [
     ("spirit_phase5", "星樹の魔法剣士", "Spellblade of the Star Tree", "#FFE58A", "#8CFFD8", "yggdrasil_spirit"),
     ("kelpie", "泡沢の駿馬", "Steed of the Foam Marsh", "#5FD0F0", "#E4FBFF", "kelpie"),
     ("skeleton_twins", "双骨の円舞曲", "Waltz of the Twin Bones", "#2E2A36", "#D4E0E8", "skeleton_knight"),
+    ("night_bird", "明けない夜の翼", "Wings of the Endless Night", "#1C2234", "#9FF0FF", "night_bird"),
     ("minotaur", "迷宮の三面王", "Three-Faced King of the Labyrinth", "#A8784A", "#C86BFF", "minotaur"),
 ]
 

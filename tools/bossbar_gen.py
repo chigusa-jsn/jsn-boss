@@ -1522,6 +1522,53 @@ def pip_horn(bd, p):
     bd.polygon([(10, 22), (20, 18), (24, 22), (28, 18), (38, 22), (34, 28), (14, 28)], fill=(232, 220, 192, 255))
 
 
+# ============================================================ 夜翼の大怪鳥
+def nb_pal(stage):
+    if stage == 0:
+        return pal("#141a2a", "#5a6a98", "#04060c", (140, 220, 255, 190), "#04060e", "#141c34",
+                   "#e8f8ff", "#9ff0ff", "#7fd8ff", "#2a5aa8", "#f0fbff", empty="#080a12")
+    return pal("#0c0a18", "#4a3a7a", "#020208", (170, 140, 255, 200), "#020208", "#120a28",
+               "#f0e8ff", "#b8a0ff", "#9a7aff", "#3a1a8a", "#f4f0ff", empty="#06040c")
+
+
+def nb_emblem(c, p, stage):
+    cx, cy, _ = EMB
+    # 翼を広げた夜の鳥と、細い月
+    if stage:
+        c.circle(cx, cy, 9, fill=(10, 8, 20, 255))
+    else:
+        c.circle(cx + 3, cy - 3, 6.5, fill=(230, 240, 255, 255))
+        c.circle(cx + 5.5, cy - 5, 6.0, fill=p["bg"])
+    for sg in (-1, 1):
+        wing = [(cx, cy - 1), (cx + sg * 4, cy - 4), (cx + sg * 9, cy - 5.5), (cx + sg * 11, cy - 3), (cx + sg * 8, cy - 2.5),
+                (cx + sg * 9, cy), (cx + sg * 6, cy - 0.5), (cx + sg * 6.5, cy + 2), (cx + sg * 3, cy + 1)]
+        c.poly(wing, (28, 34, 52, 255), outline=p["edge"], width=0.35)
+    c.poly([(cx - 2, cy - 2), (cx + 2, cy - 2), (cx + 1.5, cy + 6), (cx, cy + 7.5), (cx - 1.5, cy + 6)], (28, 34, 52, 255), outline=p["edge"], width=0.35)
+    eye = (159, 240, 255, 255) if stage == 0 else (200, 170, 255, 255)
+    for sg in (-1, 1):
+        c.glow(lambda d, col, sg=sg: d.ellipse([(cx + sg * 0.9 - 0.5) * S, (cy - 1.2) * S, (cx + sg * 0.9 + 0.5) * S, (cy - 0.2) * S], fill=col), eye, blur=0.6)
+        c.circle(cx + sg * 0.9, cy - 0.7, 0.45, fill=eye)
+
+
+def nb_front(c, p, stage):
+    rnd = random.Random(21)
+    for _ in range(10 + stage * 8):    # 星と羽根
+        x = rnd.uniform(40, 234); y = rnd.choice([rnd.uniform(3, 7.5), rnd.uniform(26.5, 30.5)])
+        if 80 < x < 190 and y < 8:
+            continue
+        if rnd.random() < 0.6:
+            c.circle(x, y, 0.45, fill=mix(p["fill_hi"], (0, 0, 0, 0), 0.2))
+        else:
+            c.line([(x, y), (x + 3, y - 1.2)], p["edge"], 0.9)
+            c.line([(x, y), (x + 3, y - 1.2)], p["light"], 0.4)
+
+
+def pip_moon(bd, p):
+    pip_orb(bd, p)
+    bd.ellipse([12, 12, 32, 32], fill=(230, 240, 255, 255))
+    bd.ellipse([18, 9, 38, 29], fill=p["dark"])
+
+
 BOSSES = {
     "fire_knight": (2, fk_pal, dict(emblem_fn=fk_emblem, orn_back=fk_back, orn_front=fk_front, pip_fn=pip_ember)),
     "ice_witch": (2, iw_pal, dict(emblem_fn=iw_emblem, orn_back=iw_back, orn_front=iw_front, pip_fn=pip_ice)),
@@ -1540,6 +1587,7 @@ BOSSES = {
     "yggdrasil_spirit": (2, sp_pal, dict(emblem_fn=sp_emblem, orn_back=sp_back, orn_mid=sp_mid, orn_front=sp_front, pip_fn=pip_halo)),
     "skeleton_twins": (2, st_pal, dict(emblem_fn=st_emblem, orn_front=st_front, pip_fn=pip_skull)),
     "minotaur": (2, mt_pal, dict(emblem_fn=mt_emblem, orn_front=mt_front, pip_fn=pip_horn)),
+    "night_bird": (2, nb_pal, dict(emblem_fn=nb_emblem, orn_front=nb_front, pip_fn=pip_moon)),
     "kelpie": (2, kp_pal, dict(emblem_fn=kp_emblem, orn_front=kp_front, pip_fn=pip_bubble)),
     "yggdrasil": (3, yg_pal, dict(emblem_fn=yg_emblem, orn_back=yg_back, orn_front=yg_front, plate_fn=yg_plate, ring_fn=yg_ring, pip_fn=pip_seed)),
 }

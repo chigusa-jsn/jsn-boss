@@ -230,6 +230,19 @@ C6:2 C6:2 Eb6:4 D6:4 C6:4  Ab5:2 C6:2 Eb6:4 Ab6:8  F6:4 Ab6:4 G6:4 F6:4  D6:8 B5
 Ab6:4 G6:4 F6:4 C6:4  B5:4 D6:4 F6:4 Ab6:4  G6:6 F6:2 Eb6:8  D6:8 G6:8"""),
     ])
 
+SONGS['night_bird'] = dict(name='明けない夜の翼', bpm=164, steps=12, duty=0.125,
+    chords={'F#m': [42, 45, 49], 'D': [38, 42, 45], 'E': [40, 44, 47], 'C#': [37, 41, 44], 'Bm': [35, 38, 42], 'A': [45, 49, 52]},
+    arp=([0, 1, 2, 3, 2, 1], 1, 2),
+    sections=[
+        dict(id='intro', chords=['F#m', 'D', 'F#m', 'C#'], drums='gallop', bass='gallop', fill='snare', crash=False),
+        dict(id='A', chords=['F#m', 'D', 'E', 'C#', 'F#m', 'D', 'Bm', 'C#'], drums='gallop', bass='gallop', double=-12,
+             mel="""F#5:3 A5:3 C#6:3 F#6:3  E6:6 D6:3 C#6:3  B5:3 G#5:3 E5:3 G#5:3  C#6:9 r:3
+F#6:3 G#6:3 A6:3 C#7:3  B6:6 A6:3 F#6:3  D6:3 F#6:3 B6:3 A6:3  G#6:9 F6:3"""),
+        dict(id='B', chords=['D', 'E', 'F#m', 'F#m', 'Bm', 'C#', 'D', 'C#'], drums='drive', bass='pump', double=-12,
+             mel="""A6:6 G#6:3 F#6:3  B6:6 A6:3 G#6:3  A6:3 F#6:3 C#6:3 F#6:3  A6:12
+D7:3 C#7:3 B6:3 F#6:3  F6:6 G#6:3 C#7:3  B6:3 A6:3 F#6:3 D6:3  F6:9 r:3"""),
+    ])
+
 def _add_reprise():
     """最後にテーマ(A)をもう一度、Bの勢いのまま重ねて盛り上げる"""
     for song in SONGS.values():

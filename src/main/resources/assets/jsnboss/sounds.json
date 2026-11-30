@@ -158,5 +158,13 @@
         "stream": true
       }
     ]
+  },
+  "music.night_bird": {
+    "sounds": [
+      {
+        "name": "jsnboss:music/night_bird",
+        "stream": true
+      }
+    ]
   }
 }

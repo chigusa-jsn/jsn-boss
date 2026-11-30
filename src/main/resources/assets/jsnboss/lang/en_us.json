@@ -518,5 +518,9 @@
   "entity.jsnboss.minotaur_magic": "Magic Bull",
   "item.jsnboss.minotaur_spawn_egg": "Three-Faced Six-Armed Minotaur Spawn Egg",
   "item.jsnboss.music_disc_minotaur": "Boss Music Disc",
-  "jukebox_song.jsnboss.minotaur": "JSN Boss - Three-Faced King of the Labyrinth"
+  "jukebox_song.jsnboss.minotaur": "JSN Boss - Three-Faced King of the Labyrinth",
+  "entity.jsnboss.night_bird": "Nightwing Roc",
+  "item.jsnboss.night_bird_spawn_egg": "Nightwing Roc Spawn Egg",
+  "item.jsnboss.music_disc_night_bird": "Boss Music Disc",
+  "jukebox_song.jsnboss.night_bird": "JSN Boss - Wings of the Endless Night"
 }

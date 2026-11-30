@@ -319,5 +319,10 @@ public final class ModEntities {
             ENTITY_TYPES.register("minotaur_magic", () -> EntityType.Builder.<com.chigusa.jsnboss.entity.MinotaurSplitEntity>of(com.chigusa.jsnboss.entity.MinotaurSplitEntity::new, MobCategory.MONSTER)
                     .sized(1.2F, 2.8F).clientTrackingRange(10).build("minotaur_magic"));
 
+    // ---- 夜翼の大怪鳥
+    public static final DeferredHolder<EntityType<?>, EntityType<com.chigusa.jsnboss.entity.NightBirdEntity>> NIGHT_BIRD =
+            ENTITY_TYPES.register("night_bird", () -> EntityType.Builder.<com.chigusa.jsnboss.entity.NightBirdEntity>of(com.chigusa.jsnboss.entity.NightBirdEntity::new, MobCategory.MONSTER)
+                    .sized(4.0F, 2.0F).clientTrackingRange(12).build("night_bird"));
+
     private ModEntities() {}
 }

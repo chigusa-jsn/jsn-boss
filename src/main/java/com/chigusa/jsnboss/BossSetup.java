@@ -87,6 +87,7 @@ public final class BossSetup {
         event.put(ModEntities.SKELETON_TWIN_SWORD.get(), com.chigusa.jsnboss.entity.SkeletonTwinEntity.createAttributes().build());
         event.put(ModEntities.SKELETON_TWIN_BOW.get(), com.chigusa.jsnboss.entity.SkeletonTwinEntity.createAttributes().build());
         event.put(ModEntities.SKELETON_KNIGHT.get(), com.chigusa.jsnboss.entity.SkeletonKnightEntity.createAttributes().build());
+        event.put(ModEntities.NIGHT_BIRD.get(), com.chigusa.jsnboss.entity.NightBirdEntity.createAttributes().build());
         event.put(ModEntities.MINOTAUR.get(), com.chigusa.jsnboss.entity.MinotaurEntity.createAttributes().build());
         event.put(ModEntities.MINOTAUR_AXE.get(), com.chigusa.jsnboss.entity.MinotaurSplitEntity.createAttributes(0).build());
         event.put(ModEntities.MINOTAUR_BOW.get(), com.chigusa.jsnboss.entity.MinotaurSplitEntity.createAttributes(1).build());

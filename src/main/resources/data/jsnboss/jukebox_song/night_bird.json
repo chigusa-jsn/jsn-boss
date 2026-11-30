@@ -1,0 +1,8 @@
+{
+  "sound_event": "jsnboss:music.night_bird",
+  "description": {
+    "translate": "jukebox_song.jsnboss.night_bird"
+  },
+  "length_in_seconds": 30.7,
+  "comparator_output": 5
+}
