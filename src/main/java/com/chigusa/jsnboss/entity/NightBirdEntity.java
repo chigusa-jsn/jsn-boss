@@ -40,6 +40,7 @@ import java.util.UUID;
  * 急降下・つかみ上げ（上空へ運んで落とす）・夜鳥の群れ・羽根の雨。
  * 急降下の瞬間に大怪鳥の方を見ていると、見切られて急降下が外れ、少しのあいだ落ちてくる（攻撃のチャンス）。
  * 第2形態「明けない夜」：まわりが暗くなり、飛んでいるあいだは姿が消える。技の瞬間だけ現れる。
+ * 暗視がついている人には、いつも姿が見えて輪郭が光る。
  */
 public class NightBirdEntity extends AbstractBoss {
     private static final String A = "animation.night_bird.";
@@ -107,6 +108,19 @@ public class NightBirdEntity extends AbstractBoss {
 
     @Override
     public boolean isNoGravity() { return attack != Attack.STUNNED; }
+
+    // ---- 明けない夜でも、暗視がついている人には姿が見えて、輪郭が光る（暗闇の中でも分かる）
+    @Override
+    public boolean isInvisibleTo(Player player) {
+        if (player.hasEffect(MobEffects.NIGHT_VISION)) return false;
+        return super.isInvisibleTo(player);
+    }
+
+    @Override
+    public boolean isCurrentlyGlowing() {
+        if (level().isClientSide && isPhase2() && com.chigusa.jsnboss.client.ClientChecks.localHasNightVision()) return true;
+        return super.isCurrentlyGlowing();
+    }
 
     // ============================================================ 飛び方
     /** 真下の地面（40ブロックまで探す） */
