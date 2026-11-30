@@ -23,7 +23,7 @@ public final class ModDiscs {
     public static final List<String> SONGS = List.of(
             "fire_knight", "ice_witch", "zombie_king", "dark_mage", "blade_dragon", "white_fox", "wind_cat",
             "thunder_lion", "rock_giant", "ender_sentinel", "creeper_mother", "fenrir", "iron_spider",
-            "fallen_valkyrie", "yggdrasil", "spirit_phase4", "spirit_phase5", "kelpie", "skeleton_twins", "minotaur", "night_bird", "ascended_dragon", "giant_frog");
+            "fallen_valkyrie", "yggdrasil", "spirit_phase4", "spirit_phase5", "kelpie", "skeleton_twins", "minotaur", "night_bird", "ascended_dragon", "giant_frog", "mushroom_king");
 
     public static final Map<String, DeferredItem<Item>> DISCS = new LinkedHashMap<>();
 

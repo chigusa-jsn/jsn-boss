@@ -269,6 +269,19 @@ E6:2 D6:2 B5:2 G5:2 A5:4 B5:4  C6:2 B5:2 A5:2 G5:2 E5:8  A5:2 C6:2 E6:4 D6:4 C6:
 C7:4 B6:4 A6:8  B6:4 A6:4 F#6:8  G6:2 A6:2 B6:2 C7:2 E7:8  D#7:8 B6:8"""),
     ])
 
+SONGS['mushroom_king'] = dict(name='キノコの国のおさんぽ', bpm=132, duty=0.25,
+    chords={'F': [41, 45, 48], 'Bb': [46, 50, 53], 'C': [36, 40, 43], 'Dm': [38, 41, 45], 'Gm': [43, 46, 50], 'A': [45, 49, 52]},
+    arp=([0, 1, 2, 1], 1, 2),
+    sections=[
+        dict(id='intro', chords=['F', 'Bb', 'F', 'C'], drums='drive', bass='pump', fill='snare', crash=False),
+        dict(id='A', chords=['F', 'Dm', 'Bb', 'C', 'F', 'Dm', 'Gm', 'C'], drums='rock', bass='pump', double=-12,
+             mel="""F5:2 A5:2 C6:4 A5:2 F5:2 G5:4  F5:2 D5:2 F5:4 A5:4 D6:4  D6:2 C6:2 Bb5:4 F5:4 Bb5:4  C6:12 r:4
+A5:2 C6:2 F6:4 E6:2 D6:2 C6:4  D6:2 C6:2 A5:4 F5:4 A5:4  Bb5:2 A5:2 G5:4 Bb5:4 D6:4  C6:8 E6:8"""),
+        dict(id='B', chords=['Bb', 'C', 'Dm', 'Dm', 'Gm', 'A', 'Bb', 'C'], drums='break', bass='riff16', double=-12,
+             mel="""D6:4 F6:4 Bb6:8  E6:4 G6:4 C7:8  A6:6 G6:2 F6:8  F6:12 E6:2 D6:2
+Bb5:4 D6:4 G6:8  A6:4 E6:4 C#6:8  D6:2 F6:2 Bb6:4 A6:4 F6:4  G6:8 C7:8"""),
+    ])
+
 def _add_reprise():
     """最後にテーマ(A)をもう一度、Bの勢いのまま重ねて盛り上げる"""
     for song in SONGS.values():

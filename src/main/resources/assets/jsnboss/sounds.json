@@ -182,5 +182,13 @@
         "stream": true
       }
     ]
+  },
+  "music.mushroom_king": {
+    "sounds": [
+      {
+        "name": "jsnboss:music/mushroom_king",
+        "stream": true
+      }
+    ]
   }
 }

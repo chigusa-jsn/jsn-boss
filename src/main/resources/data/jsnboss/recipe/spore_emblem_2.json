@@ -1,0 +1,34 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "equipment",
+  "ingredients": [
+    {
+      "item": "jsnboss:spore_emblem_1"
+    },
+    {
+      "item": "jsnboss:spore_core"
+    },
+    {
+      "item": "jsnboss:spore_shard"
+    },
+    {
+      "item": "jsnboss:spore_shard"
+    },
+    {
+      "item": "jsnboss:spore_shard"
+    },
+    {
+      "item": "jsnboss:spore_shard"
+    },
+    {
+      "item": "jsnboss:spore_shard"
+    },
+    {
+      "item": "jsnboss:spore_shard"
+    }
+  ],
+  "result": {
+    "id": "jsnboss:spore_emblem_2",
+    "count": 1
+  }
+}

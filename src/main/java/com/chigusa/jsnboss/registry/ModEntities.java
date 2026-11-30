@@ -329,5 +329,13 @@ public final class ModEntities {
             ENTITY_TYPES.register("giant_frog", () -> EntityType.Builder.<com.chigusa.jsnboss.entity.GiantFrogEntity>of(com.chigusa.jsnboss.entity.GiantFrogEntity::new, MobCategory.MONSTER)
                     .sized(3.0F, 2.4F).clientTrackingRange(10).build("giant_frog"));
 
+    // ---- キノコの王様と子分
+    public static final DeferredHolder<EntityType<?>, EntityType<com.chigusa.jsnboss.entity.MushroomKingEntity>> MUSHROOM_KING =
+            ENTITY_TYPES.register("mushroom_king", () -> EntityType.Builder.<com.chigusa.jsnboss.entity.MushroomKingEntity>of(com.chigusa.jsnboss.entity.MushroomKingEntity::new, MobCategory.MONSTER)
+                    .sized(2.0F, 3.2F).clientTrackingRange(10).build("mushroom_king"));
+    public static final DeferredHolder<EntityType<?>, EntityType<com.chigusa.jsnboss.entity.MushroomMinionEntity>> MUSHROOM_MINION =
+            ENTITY_TYPES.register("mushroom_minion", () -> EntityType.Builder.<com.chigusa.jsnboss.entity.MushroomMinionEntity>of(com.chigusa.jsnboss.entity.MushroomMinionEntity::new, MobCategory.MONSTER)
+                    .sized(0.7F, 1.1F).clientTrackingRange(8).build("mushroom_minion"));
+
     private ModEntities() {}
 }

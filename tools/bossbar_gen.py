@@ -1483,6 +1483,52 @@ def pip_drop(bd, p):
     bd.polygon([(17, 10), (21, 17), (17, 21), (13, 17)], fill=(255, 255, 255, 200))
 
 
+# ============================================================ キノコの王様
+def mk_pal(stage):
+    if stage == 0:
+        return pal("#3a2414", "#c8703a", "#120a04", (143, 240, 224, 170), "#140c06", "#4a2a14",
+                   "#fff4e0", "#d8a820", "#8ff0e0", "#a8542a", "#fffaf0", empty="#140c08")
+    return pal("#3a1428", "#c85a9a", "#12040c", (255, 140, 220, 200), "#14060e", "#4a1838",
+               "#fff0f8", "#d8a820", "#ff9ae0", "#9a2a6a", "#fff4fa", empty="#140810")
+
+
+def mk_emblem(c, p, stage):
+    cx, cy, _ = EMB
+    # 正面のキノコ：丸いかさに斑点、柄に眠そうな顔、上に小さな冠
+    cap = [(cx - 10, cy + 1), (cx - 9, cy - 4), (cx - 5, cy - 7.5), (cx, cy - 8.5), (cx + 5, cy - 7.5), (cx + 9, cy - 4), (cx + 10, cy + 1)]
+    c.grad_poly(cap, mix(p["light"], (255, 255, 255, 255), 0.15), p["dark"])
+    c.poly(cap, None, outline=p["edge"], width=0.4)
+    stem = [(cx - 4, cy + 1), (cx + 4, cy + 1), (cx + 4.5, cy + 9), (cx - 4.5, cy + 9)]
+    c.poly(stem, (240, 228, 200, 255), outline=p["edge"], width=0.4)
+    for (x, y, r) in ((cx - 5, cy - 3, 1.3), (cx + 1, cy - 5.5, 1.1), (cx + 5.5, cy - 2, 1.2), (cx - 1.5, cy - 1.5, 0.8)):
+        c.circle(x, y, r, fill=(244, 232, 200, 255))
+        c.circle(x, y, r * 0.45, fill=p["accent"])
+    for sg in (-1, 1):
+        c.line([(cx + sg * 2.6 - 0.9, cy + 4), (cx + sg * 2.6 + 0.9, cy + 4)], (42, 26, 16, 255), 0.5)
+        c.circle(cx + sg * 2.8, cy + 5.4, 0.6, fill=(232, 152, 138, 255))
+    crown = [(cx - 2.5, cy - 8.5), (cx - 2.5, cy - 11), (cx - 1.2, cy - 9.8), (cx, cy - 11.5), (cx + 1.2, cy - 9.8), (cx + 2.5, cy - 11), (cx + 2.5, cy - 8.5)]
+    c.poly(crown, (216, 168, 32, 255), outline=p["edge"], width=0.3)
+
+
+def mk_front(c, p, stage):
+    rnd = random.Random(53)
+    # ふわふわ舞う胞子と、小さなキノコ
+    for _ in range(10 + stage * 6):
+        x = rnd.uniform(40, 235); y = rnd.choice([rnd.uniform(3, 7), rnd.uniform(26.5, 30.5)])
+        if 80 < x < 190 and y < 8:
+            continue
+        c.circle(x, y, rnd.uniform(0.5, 1.0), fill=mix(p["glow"], (0, 0, 0, 0), 0.2))
+    for (x, y) in ((214, 3.8), (48, 27.5)):
+        c.poly([(x - 3, y + 1), (x - 2.4, y - 1.2), (x, y - 2), (x + 2.4, y - 1.2), (x + 3, y + 1)], p["accent"], outline=p["edge"], width=0.3)
+        c.poly([(x - 1, y + 1), (x + 1, y + 1), (x + 1, y + 3.5), (x - 1, y + 3.5)], (240, 228, 200, 255), outline=p["edge"], width=0.3)
+
+
+def pip_spore(bd, p):
+    pip_orb(bd, p)
+    for (x, y) in ((14, 13), (20, 15), (16, 19)):
+        bd.ellipse([x - 1.5, y - 1.5, x + 1.5, y + 1.5], fill=(255, 255, 255, 210))
+
+
 # ============================================================ 骸骨の双子
 def st_pal(stage):
     if stage == 2:      # 骨騎士の2本目：魂の火が赤くなる
@@ -1684,6 +1730,7 @@ BOSSES = {
     "minotaur": (2, mt_pal, dict(emblem_fn=mt_emblem, orn_front=mt_front, pip_fn=pip_horn)),
     "night_bird": (2, nb_pal, dict(emblem_fn=nb_emblem, orn_front=nb_front, pip_fn=pip_moon)),
     "ascended_dragon": (3, ad_pal, dict(emblem_fn=ad_emblem, orn_front=ad_front, pip_fn=pip_dragon)),
+    "mushroom_king": (2, mk_pal, dict(emblem_fn=mk_emblem, orn_front=mk_front, pip_fn=pip_spore)),
     "giant_frog": (2, gf_pal, dict(emblem_fn=gf_emblem, orn_front=gf_front, pip_fn=pip_drop)),
     "kelpie": (2, kp_pal, dict(emblem_fn=kp_emblem, orn_front=kp_front, pip_fn=pip_bubble)),
     "yggdrasil": (3, yg_pal, dict(emblem_fn=yg_emblem, orn_back=yg_back, orn_front=yg_front, plate_fn=yg_plate, ring_fn=yg_ring, pip_fn=pip_seed)),

@@ -73,6 +73,12 @@ public class EmblemItem extends Item implements ICurioItem {
         if (e.level().isClientSide) return;
         switch (key) {
             case "frostbloom" -> e.setTicksFrozen(0);
+            case "spore" -> {
+                // キノコの恵み：満腹度が少しずつ戻る
+                int every = (int) pick(600, 400, 200);
+                if (e instanceof net.minecraft.world.entity.player.Player pl && e.tickCount % every == 0 && pl.getFoodData().needsFood())
+                    pl.getFoodData().eat(1, 0.0F);
+            }
             case "venom" -> {
                 if (e.hasEffect(MobEffects.POISON)) e.removeEffect(MobEffects.POISON);
             }

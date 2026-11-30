@@ -599,5 +599,18 @@
   "item.jsnboss.venom_emblem_2": "毒沼の紋章 II",
   "emblem.jsnboss.venom.effect_2": "毒が効かない・攻撃で相手に毒 3秒",
   "item.jsnboss.venom_emblem_3": "毒沼の紋章 III",
-  "emblem.jsnboss.venom.effect_3": "毒が効かない・攻撃で相手に毒 4秒"
+  "emblem.jsnboss.venom.effect_3": "毒が効かない・攻撃で相手に毒 4秒",
+  "entity.jsnboss.mushroom_king": "キノコの王様",
+  "item.jsnboss.mushroom_king_spawn_egg": "キノコの王様のスポーンエッグ",
+  "entity.jsnboss.mushroom_minion": "キノコの子分",
+  "item.jsnboss.music_disc_mushroom_king": "ボス曲のレコード",
+  "jukebox_song.jsnboss.mushroom_king": "JSN Boss - キノコの国のおさんぽ",
+  "item.jsnboss.spore_core": "胞子の核",
+  "item.jsnboss.spore_shard": "胞子の欠片",
+  "item.jsnboss.spore_emblem_1": "胞子の紋章 I",
+  "emblem.jsnboss.spore.effect_1": "満腹度が減りにくい（30秒ごとに満腹度 +1）",
+  "item.jsnboss.spore_emblem_2": "胞子の紋章 II",
+  "emblem.jsnboss.spore.effect_2": "満腹度が減りにくい（20秒ごとに満腹度 +1）",
+  "item.jsnboss.spore_emblem_3": "胞子の紋章 III",
+  "emblem.jsnboss.spore.effect_3": "満腹度が減りにくい（10秒ごとに満腹度 +1）"
 }

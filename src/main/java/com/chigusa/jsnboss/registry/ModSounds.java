@@ -23,7 +23,7 @@ public final class ModSounds {
     /** 普通のボスの曲（キーはエンティティIDのパス。分身は "_clone" を外して引く） */
     public static final java.util.Map<String, DeferredHolder<SoundEvent, SoundEvent>> BOSS_MUSIC = new java.util.HashMap<>();
     static {
-        for (String id : new String[] {"fire_knight", "ice_witch", "zombie_king", "dark_mage", "blade_dragon", "white_fox", "wind_cat", "thunder_lion", "rock_giant", "ender_sentinel", "creeper_mother", "fenrir", "iron_spider", "fallen_valkyrie", "kelpie", "night_bird", "giant_frog"}) {
+        for (String id : new String[] {"fire_knight", "ice_witch", "zombie_king", "dark_mage", "blade_dragon", "white_fox", "wind_cat", "thunder_lion", "rock_giant", "ender_sentinel", "creeper_mother", "fenrir", "iron_spider", "fallen_valkyrie", "kelpie", "night_bird", "giant_frog", "mushroom_king"}) {
             BOSS_MUSIC.put(id, register("music." + id));
         }
         var twins = register("music.skeleton_twins");

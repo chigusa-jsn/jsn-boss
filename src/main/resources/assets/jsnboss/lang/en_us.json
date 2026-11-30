@@ -599,5 +599,18 @@
   "item.jsnboss.venom_emblem_2": "Venom Marsh Emblem II",
   "emblem.jsnboss.venom.effect_2": "Immune to poison; hits poison for 3s",
   "item.jsnboss.venom_emblem_3": "Venom Marsh Emblem III",
-  "emblem.jsnboss.venom.effect_3": "Immune to poison; hits poison for 4s"
+  "emblem.jsnboss.venom.effect_3": "Immune to poison; hits poison for 4s",
+  "entity.jsnboss.mushroom_king": "Mushroom King",
+  "item.jsnboss.mushroom_king_spawn_egg": "Mushroom King Spawn Egg",
+  "entity.jsnboss.mushroom_minion": "Mushroom Minion",
+  "item.jsnboss.music_disc_mushroom_king": "Boss Music Disc",
+  "jukebox_song.jsnboss.mushroom_king": "JSN Boss - Stroll Through the Mushroom Kingdom",
+  "item.jsnboss.spore_core": "Spore Core",
+  "item.jsnboss.spore_shard": "Spore Shard",
+  "item.jsnboss.spore_emblem_1": "Spore Emblem I",
+  "emblem.jsnboss.spore.effect_1": "Restores 1 hunger every 30s",
+  "item.jsnboss.spore_emblem_2": "Spore Emblem II",
+  "emblem.jsnboss.spore.effect_2": "Restores 1 hunger every 20s",
+  "item.jsnboss.spore_emblem_3": "Spore Emblem III",
+  "emblem.jsnboss.spore.effect_3": "Restores 1 hunger every 10s"
 }
