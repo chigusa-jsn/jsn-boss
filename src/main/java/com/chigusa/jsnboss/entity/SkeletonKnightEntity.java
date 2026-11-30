@@ -124,6 +124,8 @@ public class SkeletonKnightEntity extends AbstractBoss {
             startAttack(Attack.RISE);
         }
         tickRing();
+        // 2本目（赤い魂）に入ったら怒る：少し速く、技の間隔も短く
+        if (!isPhase2() && getHealth() <= getMaxHealth() * 0.5F) enrage();
         if (attack != Attack.NONE) {
             tickAttack(target);
             return;
@@ -179,8 +181,26 @@ public class SkeletonKnightEntity extends AbstractBoss {
         Attack done = this.attack;
         this.attack = Attack.NONE;
         this.lastAttack = done;
-        this.cooldowns.put(done, done.cooldown);
-        this.globalCooldown = 22;
+        this.cooldowns.put(done, isPhase2() ? done.cooldown * 3 / 4 : done.cooldown);
+        this.globalCooldown = isPhase2() ? 14 : 22;
+    }
+
+    private static final net.minecraft.resources.ResourceLocation ENRAGE_SPEED =
+            net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("jsnboss", "knight_enrage");
+
+    private void enrage() {
+        setPhase(2);
+        var speed = getAttribute(Attributes.MOVEMENT_SPEED);
+        if (speed != null && !speed.hasModifier(ENRAGE_SPEED))
+            speed.addPermanentModifier(new net.minecraft.world.entity.ai.attributes.AttributeModifier(ENRAGE_SPEED, 0.2,
+                    net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_MULTIPLIED_BASE));
+        if (level() instanceof ServerLevel sl) {
+            sl.sendParticles(ParticleTypes.FLAME, getX(), getY() + 1.5, getZ(), 80, 1.0, 1.4, 1.0, 0.06);
+            sl.sendParticles(new net.minecraft.core.particles.DustParticleOptions(new org.joml.Vector3f(1.0F, 0.3F, 0.4F), 1.6F),
+                    getX(), getY() + 1.5, getZ(), 60, 1.0, 1.4, 1.0, 0);
+        }
+        playSound(SoundEvents.WITHER_SKELETON_AMBIENT, 2.0F, 0.4F);
+        shake(10);
     }
 
     // ============================================================ attacks
@@ -314,7 +334,12 @@ public class SkeletonKnightEntity extends AbstractBoss {
     // ============================================================ client / misc
     @Override
     protected void clientTick() {
-        if (random.nextInt(2) == 0) {
+        if (isPhase2() && random.nextInt(2) == 0) {       // 2本目：赤い魂の火
+            level().addParticle(random.nextBoolean() ? ParticleTypes.FLAME
+                            : new net.minecraft.core.particles.DustParticleOptions(new org.joml.Vector3f(1.0F, 0.3F, 0.4F), 1.2F),
+                    getX() + (random.nextDouble() - 0.5) * 1.2, getY() + 1 + random.nextDouble() * 2.4,
+                    getZ() + (random.nextDouble() - 0.5) * 1.2, 0, 0.02, 0);
+        } else if (random.nextInt(2) == 0) {
             level().addParticle(random.nextBoolean() ? ParticleTypes.SOUL_FIRE_FLAME : ParticleTypes.SOUL,
                     getX() + (random.nextDouble() - 0.5) * 1.2, getY() + 1 + random.nextDouble() * 2.4,
                     getZ() + (random.nextDouble() - 0.5) * 1.2, 0, 0.02, 0);
