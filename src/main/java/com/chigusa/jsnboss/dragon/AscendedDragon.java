@@ -63,6 +63,8 @@ public final class AscendedDragon {
     private static final String SHADOW_TAG = "jsnboss_shadow";
     public static final String NAME_KEY = "entity.jsnboss.ascended_dragon";
     public static final float MAX_HP = 4000.0F;
+    /** 見た目の大きさ（長さ1.26倍 ≒ 体積2倍） */
+    public static final float SIZE = 1.26F;
 
     private static final Vector3f VOID = new Vector3f(0.75F, 0.35F, 1.0F);
     private static final Vector3f ICE = new Vector3f(0.6F, 0.95F, 1.0F);
@@ -79,6 +81,11 @@ public final class AscendedDragon {
         Vec3 breathTarget = Vec3.ZERO;
         final List<Vec3[]> starMarks = new ArrayList<>();   // {位置, (爆発するtick,0,0)}
         ServerBossEvent bar;
+        // 突撃・プレス
+        int move = 200, moveTick = -1;
+        boolean press;
+        Vec3 moveFrom = Vec3.ZERO, moveTo = Vec3.ZERO, moveDir = Vec3.ZERO;
+        double moveLeft, groundY;
     }
 
     private static final Map<UUID, State> STATES = new HashMap<>();
@@ -176,6 +183,12 @@ public final class AscendedDragon {
 
         Player target = sl.getNearestPlayer(d, 160);
         if (target == null || target.isCreative() || target.isSpectator()) return;
+
+        // ---- 第1形態から突撃、第2形態からプレスも
+        if (tickMove(sl, d, st, target, stage)) {
+            tickStars(sl, d, st);
+            return;
+        }
 
         // ---- 第1形態から：虚空の弾、影のエンダーマン
         if (--st.fireball <= 0) {
@@ -325,6 +338,124 @@ public final class AscendedDragon {
             }
         }
         if (t >= 44) st.breathTick = -1;
+    }
+
+    // ============================================================ 突撃・プレス
+    /** 技の途中なら true（そのtickはほかの技を出さない） */
+    private static boolean tickMove(ServerLevel sl, EnderDragon d, State st, Player target, int stage) {
+        if (st.moveTick < 0) {
+            if (--st.move > 0 || st.roarTick >= 0 || d.getPhaseManager().getCurrentPhase().isSitting()) return false;
+            if (target.distanceTo(d) > 90) { st.move = 40; return false; }
+            int gy = sl.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, target.getBlockX(), target.getBlockZ());
+            st.press = stage >= 2 && gy > sl.getMinBuildHeight() && target.onGround() && sl.random.nextBoolean();
+            st.groundY = gy;
+            st.moveTick = 0;
+            st.moveLeft = 0;
+            st.moveFrom = d.position();
+            st.moveTo = target.position();
+            d.getPhaseManager().setPhase(net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.HOVERING);
+            sl.playSound(null, d.getX(), d.getY(), d.getZ(), SoundEvents.ENDER_DRAGON_GROWL, SoundSource.HOSTILE, 6.0F, st.press ? 0.6F : 0.9F);
+        }
+        int t = st.moveTick++;
+        boolean done = st.press ? tickPress(sl, d, st, target, t) : tickCharge(sl, d, st, target, t);
+        if (done) {
+            st.moveTick = -1;
+            st.move = stage == 1 ? 260 : stage == 2 ? 220 : 180;
+            d.getPhaseManager().setPhase(net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.HOLDING_PATTERN);
+        }
+        return true;
+    }
+
+    /** ドラゴンを pos に置いて dir の方を向かせる（バニラの飛び方より優先） */
+    private static void place(EnderDragon d, Vec3 pos, Vec3 dir) {
+        d.setPos(pos.x, pos.y, pos.z);
+        d.setDeltaMovement(Vec3.ZERO);
+        if (dir.horizontalDistanceSqr() > 1e-4) d.setYRot((float) (Mth.atan2(dir.x, -dir.z) * Mth.RAD_TO_DEG));
+    }
+
+    private static void hitPlayers(ServerLevel sl, EnderDragon d, Vec3 at, double r, double h, float dmg, Vec3 push) {
+        for (Player p : sl.getEntitiesOfClass(Player.class, new AABB(at.x - r, at.y - h, at.z - r, at.x + r, at.y + h, at.z + r),
+                p -> !p.isSpectator() && !p.isCreative())) {
+            if (p.position().multiply(1, 0, 1).distanceTo(at.multiply(1, 0, 1)) > r) continue;
+            if (!p.hurt(d.damageSources().mobAttack(d), dmg)) continue;
+            Vec3 out = push != null ? push : p.position().subtract(at).multiply(1, 0, 1).normalize().scale(1.3).add(0, 0.9, 0);
+            p.push(out.x, out.y, out.z);
+            p.hurtMarked = true;
+        }
+    }
+
+    /** 突撃：1.2秒ためて、プレイヤーへ一直線に突っ込む */
+    private static boolean tickCharge(ServerLevel sl, EnderDragon d, State st, Player target, int t) {
+        Vec3 pos = d.position();
+        if (t < 24) {
+            Vec3 dir = target.getEyePosition().subtract(pos);
+            place(d, st.moveFrom, dir);
+            if (t % 3 == 0) {      // 進む道に紫の線（予告）
+                Vec3 n = dir.normalize();
+                for (int k = 2; k < dir.length(); k += 2) {
+                    Vec3 q = pos.add(n.scale(k));
+                    sl.sendParticles(new DustParticleOptions(VOID, 2.0F), q.x, q.y, q.z, 1, 0.2, 0.2, 0.2, 0);
+                }
+            }
+            if (t == 23) {
+                st.moveDir = dir.normalize();
+                st.moveLeft = Math.min(dir.length() + 18, 80);
+                sl.playSound(null, pos.x, pos.y, pos.z, SoundEvents.ENDER_DRAGON_FLAP, SoundSource.HOSTILE, 6.0F, 0.6F);
+            }
+            return false;
+        }
+        double step = 1.7;
+        Vec3 next = pos.add(st.moveDir.scale(step));
+        int gy = sl.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, (int) Math.floor(next.x), (int) Math.floor(next.z));
+        if (gy > sl.getMinBuildHeight() && next.y < gy + 2) next = new Vec3(next.x, gy + 2, next.z);     // 地面にはもぐらない
+        place(d, next, st.moveDir);
+        st.moveLeft -= step;
+        Vec3 center = next.add(st.moveDir.scale(3)).add(0, 1, 0);
+        sl.sendParticles(ParticleTypes.CLOUD, center.x, center.y, center.z, 6, 1.5, 1, 1.5, 0.05);
+        hitPlayers(sl, d, center, 5.0, 4.0, 14.0F, st.moveDir.multiply(1, 0, 1).normalize().scale(1.8).add(0, 0.7, 0));
+        return st.moveLeft <= 0 || t > 90;
+    }
+
+    /** プレス：プレイヤーの真上に飛んで、影の円の中に落ちてくる */
+    private static boolean tickPress(ServerLevel sl, EnderDragon d, State st, Player target, int t) {
+        if (t <= 30) st.moveTo = target.position();
+        Vec3 above = new Vec3(st.moveTo.x, st.groundY + 16, st.moveTo.z);
+        Vec3 face = target.position().subtract(d.position());
+        if (t % 3 == 0 && t < 70) {     // 落ちてくる場所に円（予告）
+            for (int k = 0; k < 24; k++) {
+                double a = k / 24.0 * Mth.TWO_PI;
+                sl.sendParticles(new DustParticleOptions(VOID, 2.5F), st.moveTo.x + Math.cos(a) * 7, st.groundY + 0.2, st.moveTo.z + Math.sin(a) * 7, 1, 0, 0, 0, 0);
+            }
+            sl.sendParticles(ParticleTypes.PORTAL, st.moveTo.x, st.groundY + 0.5, st.moveTo.z, 10, 3, 0.1, 3, 0.2);
+        }
+        if (t <= 30) {          // 真上へ
+            double f = t / 30.0;
+            f = f * f * (3 - 2 * f);
+            place(d, st.moveFrom.lerp(above, f), face);
+            return false;
+        }
+        if (t <= 48) {          // ためる
+            place(d, above.add(0, Math.sin(t * 0.8) * 0.15, 0), face);
+            if (t == 48) sl.playSound(null, above.x, above.y, above.z, SoundEvents.ENDER_DRAGON_GROWL, SoundSource.HOSTILE, 6.0F, 0.5F);
+            return false;
+        }
+        if (st.moveLeft >= 0 && t > 48 && d.getY() > st.groundY + 1.01) {   // 落ちる
+            double y = Math.max(st.groundY + 1, d.getY() - 2.2);
+            place(d, new Vec3(above.x, y, above.z), face);
+            if (y <= st.groundY + 1) {
+                Vec3 at = new Vec3(above.x, st.groundY, above.z);
+                hitPlayers(sl, d, at, 7.0, 5.0, 18.0F, null);
+                sl.sendParticles(ParticleTypes.EXPLOSION_EMITTER, at.x, at.y + 1, at.z, 1, 0, 0, 0, 0);
+                sl.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, at.x, at.y + 0.5, at.z, 40, 4, 0.3, 4, 0.03);
+                sl.playSound(null, at.x, at.y, at.z, SoundEvents.GENERIC_EXPLODE.value(), SoundSource.HOSTILE, 5.0F, 0.6F);
+                sl.playSound(null, at.x, at.y, at.z, SoundEvents.ANVIL_LAND, SoundSource.HOSTILE, 3.0F, 0.5F);
+                st.moveLeft = -t;      // 着地したtickを覚える
+            }
+            return false;
+        }
+        if (st.moveLeft >= 0) st.moveLeft = -t;
+        place(d, new Vec3(above.x, st.groundY + 1, above.z), face);
+        return t + st.moveLeft > 16;     // 着地して少し止まってから飛び立つ
     }
 
     // ============================================================ 落雷の列（見た目だけの雷＋ダメージ）

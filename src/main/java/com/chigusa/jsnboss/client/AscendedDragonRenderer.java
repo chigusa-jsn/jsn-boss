@@ -62,8 +62,19 @@ public class AscendedDragonRenderer extends EnderDragonRenderer {
 
     @Override
     public void render(EnderDragon d, float yaw, float partial, PoseStack pose, MultiBufferSource buffers, int light) {
+        if (!AscendedDragon.isClient(d)) {
+            super.render(d, yaw, partial, pose, buffers, light);
+            return;
+        }
+        // 終焉竜は体ごと大きく（長さ1.26倍 ≒ 体積2倍）
+        pose.pushPose();
+        pose.scale(AscendedDragon.SIZE, AscendedDragon.SIZE, AscendedDragon.SIZE);
         super.render(d, yaw, partial, pose, buffers, light);
-        if (!AscendedDragon.isClient(d) || d.deathTime > 120) return;
+        if (d.deathTime <= 120) renderHeads(d, partial, pose, buffers, light);
+        pose.popPose();
+    }
+
+    private void renderHeads(EnderDragon d, float partial, PoseStack pose, MultiBufferSource buffers, int light) {
         int stage = AscendedDragon.stageOf(d);
         int extra = stage >= 3 ? 4 : stage == 2 ? 2 : 0;
         if (extra == 0) return;
