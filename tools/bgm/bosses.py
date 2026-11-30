@@ -243,6 +243,19 @@ F#6:3 G#6:3 A6:3 C#7:3  B6:6 A6:3 F#6:3  D6:3 F#6:3 B6:3 A6:3  G#6:9 F6:3"""),
 D7:3 C#7:3 B6:3 F#6:3  F6:6 G#6:3 C#7:3  B6:3 A6:3 F#6:3 D6:3  F6:9 r:3"""),
     ])
 
+SONGS['ascended_dragon'] = dict(name='五元の終焉', bpm=172, pad='power',
+    chords={'Dm': [38, 41, 45], 'Bb': [46, 50, 53], 'C': [36, 40, 43], 'A': [45, 49, 52], 'Gm': [43, 46, 50], 'F': [41, 45, 48], 'Eb': [39, 43, 46]},
+    arp=([0, 1, 2, 3], 1, 2),
+    sections=[
+        dict(id='intro', chords=['Dm', 'Eb', 'Dm', 'A'], drums='drive', bass='riff16', fill='snare', crash=False),
+        dict(id='A', chords=['Dm', 'Bb', 'C', 'A', 'Dm', 'Bb', 'Gm', 'A'], drums='rock', bass='riff16', double=-12,
+             mel="""D5:2 F5:2 A5:2 D6:2 C6:4 A5:4  Bb5:2 D6:2 F6:4 Eb6:4 D6:4  C6:2 E6:2 G6:4 F6:4 E6:4  C#6:12 r:4
+D6:2 E6:2 F6:2 A6:2 G6:4 F6:4  F6:4 D6:4 Bb5:8  G5:2 Bb5:2 D6:2 G6:2 F6:4 E6:4  E6:8 C#6:8"""),
+        dict(id='B', chords=['Gm', 'A', 'Dm', 'Dm', 'Eb', 'F', 'Gm', 'A'], drums='break', bass='pump', double=-12,
+             mel="""Bb6:6 A6:2 G6:8  A6:6 G6:2 E6:8  F6:4 A6:4 D7:8  D7:12 C7:2 A6:2
+G6:4 Bb6:4 Eb7:8  F7:4 Eb7:4 C7:8  D7:6 C7:2 Bb6:8  A6:8 C#7:8"""),
+    ])
+
 def _add_reprise():
     """最後にテーマ(A)をもう一度、Bの勢いのまま重ねて盛り上げる"""
     for song in SONGS.values():

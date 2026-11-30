@@ -1,0 +1,8 @@
+{
+  "sound_event": "jsnboss:music.ascended_dragon",
+  "description": {
+    "translate": "jukebox_song.jsnboss.ascended_dragon"
+  },
+  "length_in_seconds": 39.1,
+  "comparator_output": 6
+}

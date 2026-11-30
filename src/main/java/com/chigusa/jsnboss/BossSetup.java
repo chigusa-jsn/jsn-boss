@@ -53,6 +53,7 @@ public final class BossSetup {
         modBus.addListener(BossSetup::onAttributes);
         modBus.addListener(com.chigusa.jsnboss.registry.ModDungeon::onAttributes);
         modBus.addListener(EarlyClassInit::onCommonSetup);
+        modBus.addListener(com.chigusa.jsnboss.network.AltarSummonPayload::register);
         com.chigusa.jsnboss.registry.ModTabs.TABS.register(modBus);
     }
 

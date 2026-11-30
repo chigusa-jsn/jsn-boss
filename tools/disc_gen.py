@@ -28,6 +28,7 @@ SONGS = [
     ("kelpie", "泡沢の駿馬", "Steed of the Foam Marsh", "#5FD0F0", "#E4FBFF", "kelpie"),
     ("skeleton_twins", "双骨の円舞曲", "Waltz of the Twin Bones", "#2E2A36", "#D4E0E8", "skeleton_knight"),
     ("night_bird", "明けない夜の翼", "Wings of the Endless Night", "#1C2234", "#9FF0FF", "night_bird"),
+    ("ascended_dragon", "五元の終焉", "Five Elements of the End", "#C45CFF", "#FFE58A", None),
     ("minotaur", "迷宮の三面王", "Three-Faced King of the Labyrinth", "#A8784A", "#C86BFF", "minotaur"),
 ]
 
@@ -86,7 +87,8 @@ def main():
         en[f"item.jsnboss.{item}"] = "Boss Music Disc"
         ja[f"jukebox_song.jsnboss.{song}"] = f"JSN Boss - {tja}"
         en[f"jukebox_song.jsnboss.{song}"] = f"JSN Boss - {ten}"
-        drops.setdefault(boss, []).append(item)
+        if boss:
+            drops.setdefault(boss, []).append(item)
     for code, d in (("ja_jp", ja), ("en_us", en)):
         with open(f"{A}/lang/{code}.json", "w", encoding="utf-8") as f:
             json.dump(d, f, ensure_ascii=False, indent=2)

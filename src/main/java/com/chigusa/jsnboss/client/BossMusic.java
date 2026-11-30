@@ -47,6 +47,9 @@ public final class BossMusic {
             } else if (e instanceof YggdrasilEntity) {
                 s = ModSounds.MUSIC_YGGDRASIL.get();
                 prio = 1;
+            } else if (com.chigusa.jsnboss.dragon.AscendedDragon.isClient(e)) {
+                s = ModSounds.MUSIC_ASCENDED_DRAGON.get();
+                prio = 2;
             } else if (e instanceof AbstractBoss) {
                 String id = BuiltInRegistries.ENTITY_TYPE.getKey(e.getType()).getPath();
                 if (id.endsWith("_clone")) id = id.substring(0, id.length() - 6);

@@ -62,6 +62,9 @@ public final class ModItems {
             ITEMS.register("night_bird_spawn_egg",
                     () -> new DeferredSpawnEggItem(ModEntities.NIGHT_BIRD, 0x1C2234, 0x9FF0FF, new Item.Properties()));
 
+    public static final DeferredItem<net.minecraft.world.item.BlockItem> END_ALTAR =
+            ITEMS.registerSimpleBlockItem("end_altar", ModBlocks.END_ALTAR, new Item.Properties().rarity(net.minecraft.world.item.Rarity.EPIC));
+
     public static final DeferredItem<DeferredSpawnEggItem> FALLEN_VALKYRIE_SPAWN_EGG =
             ITEMS.register("fallen_valkyrie_spawn_egg",
                     () -> new DeferredSpawnEggItem(ModEntities.FALLEN_VALKYRIE, 0x3A3F4A, 0x9FF4FF, new Item.Properties()));

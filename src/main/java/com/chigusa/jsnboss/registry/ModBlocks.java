@@ -21,5 +21,11 @@ public final class ModBlocks {
                     .pushReaction(PushReaction.DESTROY)
                     .replaceable()));
 
+    /** 終焉の祭壇：エンドでどちらのドラゴンを呼ぶか選ぶ */
+    public static final DeferredBlock<com.chigusa.jsnboss.block.EndAltarBlock> END_ALTAR = BLOCKS.register("end_altar",
+            () -> new com.chigusa.jsnboss.block.EndAltarBlock(BlockBehaviour.Properties.of()
+                    .strength(30.0F, 1200.0F).requiresCorrectToolForDrops()
+                    .lightLevel(s -> 7).sound(SoundType.STONE).noOcclusion()));
+
     private ModBlocks() {}
 }

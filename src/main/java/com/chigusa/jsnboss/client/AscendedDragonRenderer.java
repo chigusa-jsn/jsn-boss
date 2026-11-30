@@ -1,0 +1,108 @@
+package com.chigusa.jsnboss.client;
+
+import com.chigusa.jsnboss.BossConstants;
+import com.chigusa.jsnboss.dragon.AscendedDragon;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
+import net.minecraft.client.model.geom.ModelLayerLocation;
+import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.model.geom.PartPose;
+import net.minecraft.client.model.geom.builders.CubeListBuilder;
+import net.minecraft.client.model.geom.builders.LayerDefinition;
+import net.minecraft.client.model.geom.builders.MeshDefinition;
+import net.minecraft.client.model.geom.builders.PartDefinition;
+import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.entity.EnderDragonRenderer;
+import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * エンダードラゴンの見た目。五つ首の終焉竜のときだけ、形態に合わせて首を足して描く。
+ * 第2形態：炎（赤）・氷（水色）の2本、第3形態：さらに雷（金）・星（白金）の2本。
+ * 首の位置は AscendedDragon.headPos と同じ計算（技もこの位置から出る）。
+ */
+public class AscendedDragonRenderer extends EnderDragonRenderer {
+    public static final ModelLayerLocation LAYER = new ModelLayerLocation(BossConstants.id("ascended_head"), "main");
+    private static final ResourceLocation TEX = BossConstants.id("textures/entity/ascended_head.png");
+    private static final ResourceLocation EYES = BossConstants.id("textures/entity/ascended_head_eyes.png");
+    /** 首ごとの色（1:炎、2:氷、3:雷、4:星） */
+    private static final int[] TINT = {0xFFFFFFFF, 0xFFFF7040, 0xFF8FE8FF, 0xFFFFE060, 0xFFFFF4D8};
+
+    private final ModelPart head, neck;
+
+    public AscendedDragonRenderer(EntityRendererProvider.Context ctx) {
+        super(ctx);
+        ModelPart root = ctx.bakeLayer(LAYER);
+        this.head = root.getChild("head");
+        this.neck = root.getChild("neck");
+    }
+
+    /** 頭（前は +Z）と首の1節 */
+    public static LayerDefinition createLayer() {
+        MeshDefinition mesh = new MeshDefinition();
+        PartDefinition root = mesh.getRoot();
+        PartDefinition h = root.addOrReplaceChild("head", CubeListBuilder.create()
+                .texOffs(0, 0).addBox(-8, -8, -8, 16, 16, 16)
+                .texOffs(0, 32).addBox(-6, -2, 8, 12, 5, 14)
+                .texOffs(0, 52).addBox(-6, 3, 8, 12, 4, 12), PartPose.ZERO);
+        h.addOrReplaceChild("horn_l", CubeListBuilder.create().texOffs(52, 32).addBox(-1, -1, -8, 2, 2, 8),
+                PartPose.offsetAndRotation(5, -7, -4, 0.5F, 0.3F, 0));
+        h.addOrReplaceChild("horn_r", CubeListBuilder.create().texOffs(52, 32).addBox(-1, -1, -8, 2, 2, 8),
+                PartPose.offsetAndRotation(-5, -7, -4, 0.5F, -0.3F, 0));
+        root.addOrReplaceChild("neck", CubeListBuilder.create().texOffs(64, 0).addBox(-5, -5, -5, 10, 10, 10), PartPose.ZERO);
+        return LayerDefinition.create(mesh, 128, 64);
+    }
+
+    @Override
+    public void render(EnderDragon d, float yaw, float partial, PoseStack pose, MultiBufferSource buffers, int light) {
+        super.render(d, yaw, partial, pose, buffers, light);
+        if (!AscendedDragon.isClient(d) || d.deathTime > 120) return;
+        int stage = AscendedDragon.stageOf(d);
+        int extra = stage >= 3 ? 4 : stage == 2 ? 2 : 0;
+        if (extra == 0) return;
+
+        Vec3 me = new Vec3(Mth.lerp(partial, d.xo, d.getX()), Mth.lerp(partial, d.yo, d.getY()), Mth.lerp(partial, d.zo, d.getZ()));
+        Vec3 h0 = AscendedDragon.headPos(d, 0, partial);
+        Vec3 body = new Vec3(Mth.lerp(partial, d.body.xo, d.body.getX()), Mth.lerp(partial, d.body.yo, d.body.getY()), Mth.lerp(partial, d.body.zo, d.body.getZ()));
+        Vec3 fwd = h0.subtract(body).multiply(1, 0, 1);
+        fwd = fwd.lengthSqr() < 1e-4 ? new Vec3(0, 0, 1) : fwd.normalize();
+        Vec3 side = new Vec3(-fwd.z, 0, fwd.x);
+        float facing = (float) Math.atan2(fwd.x, fwd.z);
+        float time = d.tickCount + partial;
+        int hurt = OverlayTexture.pack(0.0F, d.hurtTime > 0);
+
+        for (int i = 1; i <= extra; i++) {
+            Vec3 hp = AscendedDragon.headPos(d, i, partial).add(0, Math.sin(time * 0.08 + i) * 0.3, 0);
+            double s = (i == 1 || i == 3) ? -1 : 1;
+            Vec3 shoulder = body.add(side.scale(s * (i <= 2 ? 1.5 : 2.5))).add(fwd.scale(1.5)).add(0, 1.0, 0);
+            // 首：肩から頭まで5つの節
+            for (int k = 1; k <= 5; k++) {
+                double f = k / 6.0;
+                Vec3 at = shoulder.lerp(hp, f).add(0, Math.sin(f * Math.PI) * 1.2, 0).subtract(me);
+                pose.pushPose();
+                pose.translate(at.x, at.y, at.z);
+                pose.mulPose(Axis.YP.rotation(facing));
+                float sc = (float) (1.15 - f * 0.25);
+                pose.scale(sc, sc, sc);
+                neck.render(pose, buffers.getBuffer(RenderType.entityCutoutNoCull(TEX)), light, hurt, TINT[i]);
+                pose.popPose();
+            }
+            // 頭
+            Vec3 at = hp.subtract(me);
+            pose.pushPose();
+            pose.translate(at.x, at.y, at.z);
+            pose.mulPose(Axis.YP.rotation(facing + (float) (s * (i <= 2 ? 0.15 : 0.3))));
+            pose.mulPose(Axis.XP.rotation((float) Math.sin(time * 0.1 + i * 1.3) * 0.12F));
+            pose.scale(-1, -1, 1);     // モデルの決まり（Y が下向き）に合わせる
+            head.render(pose, buffers.getBuffer(RenderType.entityCutoutNoCull(TEX)), light, hurt, TINT[i]);
+            head.render(pose, buffers.getBuffer(RenderType.eyes(EYES)), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, TINT[i]);
+            pose.popPose();
+        }
+    }
+}

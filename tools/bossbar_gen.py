@@ -1569,6 +1569,47 @@ def pip_moon(bd, p):
     bd.ellipse([18, 9, 38, 29], fill=p["dark"])
 
 
+# ============================================================ 五つ首の終焉竜
+def ad_pal(stage):
+    return [pal("#1e0e2e", "#8a4ac8", "#08020e", (200, 110, 255, 200), "#08020e", "#24103e",
+                "#f4e8ff", "#c45cff", "#c45cff", "#5a1a9a", "#f8f0ff", empty="#0c0612"),
+            pal("#2e1018", "#c86a4a", "#0e0406", (255, 140, 90, 200), "#0e0406", "#3a1410",
+                "#fff0e8", "#8fe8ff", "#ff7040", "#a82a10", "#fff4ec", empty="#120808"),
+            pal("#2e2408", "#e0c060", "#0e0a02", (255, 230, 120, 220), "#0e0a02", "#3a2c08",
+                "#fffbe8", "#fff4d8", "#ffe060", "#c89010", "#fffdf0", empty="#12100a")][stage]
+
+
+def ad_emblem(c, p, stage):
+    cx, cy, _ = EMB
+    cols = [(196, 92, 255, 255), (255, 112, 64, 255), (143, 232, 255, 255), (255, 224, 96, 255), (255, 244, 216, 255)]
+    n = [1, 3, 5][stage]
+    order = [0, 1, 2, 3, 4][:n]
+    for k, i in enumerate(order):
+        ang = (k - (n - 1) / 2) * 0.42
+        hx, hy = cx + math.sin(ang) * 7.5, cy - 2 - math.cos(ang) * 5.5
+        c.line([(cx, cy + 7), (hx, hy)], p["edge"], 2.0)
+        c.line([(cx, cy + 7), (hx, hy)], mix(cols[i], (0, 0, 0, 255), 0.35), 1.2)
+        c.circle(hx, hy, 2.2, fill=mix(cols[i], (0, 0, 0, 255), 0.25), outline=p["edge"], width=0.35)
+        c.glow(lambda d, col, hx=hx, hy=hy: d.ellipse([(hx - 0.6) * S, (hy - 0.6) * S, (hx + 0.6) * S, (hy + 0.6) * S], fill=col), cols[i], blur=0.6)
+    c.poly([(cx - 4, cy + 8.5), (cx + 4, cy + 8.5), (cx + 2.5, cy + 5), (cx - 2.5, cy + 5)], (40, 20, 60, 255), outline=p["edge"], width=0.35)
+
+
+def ad_front(c, p, stage):
+    rnd = random.Random(55)
+    for _ in range(10 + stage * 8):
+        x = rnd.uniform(40, 234); y = rnd.choice([rnd.uniform(3, 7.5), rnd.uniform(26.5, 30.5)])
+        if 80 < x < 190 and y < 8:
+            continue
+        c.circle(x, y, rnd.uniform(0.35, 0.7), fill=mix(p["glow"], (0, 0, 0, 0), 0.15))
+    for x in (214, 226):
+        c.poly([(x, 2), (x + 3, 7), (x - 3, 7)], p["accent"], outline=p["edge"], width=0.3)
+
+
+def pip_dragon(bd, p):
+    pip_orb(bd, p)
+    bd.polygon([(24, 10), (34, 30), (24, 26), (14, 30)], fill=p["accent"])
+
+
 BOSSES = {
     "fire_knight": (2, fk_pal, dict(emblem_fn=fk_emblem, orn_back=fk_back, orn_front=fk_front, pip_fn=pip_ember)),
     "ice_witch": (2, iw_pal, dict(emblem_fn=iw_emblem, orn_back=iw_back, orn_front=iw_front, pip_fn=pip_ice)),
@@ -1588,6 +1629,7 @@ BOSSES = {
     "skeleton_twins": (2, st_pal, dict(emblem_fn=st_emblem, orn_front=st_front, pip_fn=pip_skull)),
     "minotaur": (2, mt_pal, dict(emblem_fn=mt_emblem, orn_front=mt_front, pip_fn=pip_horn)),
     "night_bird": (2, nb_pal, dict(emblem_fn=nb_emblem, orn_front=nb_front, pip_fn=pip_moon)),
+    "ascended_dragon": (3, ad_pal, dict(emblem_fn=ad_emblem, orn_front=ad_front, pip_fn=pip_dragon)),
     "kelpie": (2, kp_pal, dict(emblem_fn=kp_emblem, orn_front=kp_front, pip_fn=pip_bubble)),
     "yggdrasil": (3, yg_pal, dict(emblem_fn=yg_emblem, orn_back=yg_back, orn_front=yg_front, plate_fn=yg_plate, ring_fn=yg_ring, pip_fn=pip_seed)),
 }

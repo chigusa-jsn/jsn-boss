@@ -166,5 +166,13 @@
         "stream": true
       }
     ]
+  },
+  "music.ascended_dragon": {
+    "sounds": [
+      {
+        "name": "jsnboss:music/ascended_dragon",
+        "stream": true
+      }
+    ]
   }
 }

@@ -17,6 +17,8 @@ public final class ModSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> MUSIC_SPIRIT_PHASE4 = register("music.spirit_phase4");
     /** ユグドラシル精霊・第5形態のボス曲 */
     public static final DeferredHolder<SoundEvent, SoundEvent> MUSIC_SPIRIT_PHASE5 = register("music.spirit_phase5");
+    /** 五つ首の終焉竜のボス曲 */
+    public static final DeferredHolder<SoundEvent, SoundEvent> MUSIC_ASCENDED_DRAGON = register("music.ascended_dragon");
 
     /** 普通のボスの曲（キーはエンティティIDのパス。分身は "_clone" を外して引く） */
     public static final java.util.Map<String, DeferredHolder<SoundEvent, SoundEvent>> BOSS_MUSIC = new java.util.HashMap<>();

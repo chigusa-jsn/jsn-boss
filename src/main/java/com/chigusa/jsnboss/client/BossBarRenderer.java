@@ -42,6 +42,7 @@ public final class BossBarRenderer {
         STAGES.put("zombie_king", 3);
         STAGES.put("skeleton_twins", 2);
         STAGES.put("minotaur", 2);
+        STAGES.put("ascended_dragon", 3);
         STAGES.put("yggdrasil", 3);
     }
 
@@ -221,6 +222,7 @@ public final class BossBarRenderer {
         // 2体・3体で1本のバー（体力の合計）と、合体・分裂のあとのバー
         if (boss.equals("skeleton_twins")) return left > 0 ? 2000.0F : 1500.0F;
         if (boss.equals("minotaur")) return 1200.0F;
+        if (boss.equals("ascended_dragon")) return com.chigusa.jsnboss.dragon.AscendedDragon.MAX_HP / 3;
         long now = Util.getMillis();
         float[] c = MAX_CACHE.get(bar.getId());
         if (c == null || now - (long) c[1] > 1000 || c[2] != left) {

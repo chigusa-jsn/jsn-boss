@@ -22,7 +22,14 @@ public final class BossClientEvents {
         }
 
         @SubscribeEvent
+        public static void registerLayers(EntityRenderersEvent.RegisterLayerDefinitions event) {
+            event.registerLayerDefinition(AscendedDragonRenderer.LAYER, AscendedDragonRenderer::createLayer);
+        }
+
+        @SubscribeEvent
         public static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
+            // 五つ首の終焉竜のために、エンダードラゴンの見た目を置き換える（ふつうのドラゴンは今までどおり）
+            event.registerEntityRenderer(net.minecraft.world.entity.EntityType.ENDER_DRAGON, AscendedDragonRenderer::new);
             event.registerEntityRenderer(ModEntities.FIRE_KNIGHT.get(), FireKnightRenderer::new);
             // ダンジョンモブはどれも同じ作り（entity/<id> のモデル・アニメ・テクスチャ）
             for (var e : com.chigusa.jsnboss.registry.ModDungeon.TYPES.entrySet()) {
