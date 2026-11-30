@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "GSG",
+    "SCS",
+    "GSG"
+  ],
+  "key": {
+    "G": {
+      "item": "minecraft:gold_ingot"
+    },
+    "S": {
+      "item": "jsnboss:twin_bone_shard"
+    },
+    "C": {
+      "item": "jsnboss:twin_bone_core"
+    }
+  },
+  "result": {
+    "id": "jsnboss:twin_bone_emblem_1",
+    "count": 1
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "equipment",
+  "ingredients": [
+    {
+      "item": "jsnboss:labyrinth_emblem_2"
+    },
+    {
+      "item": "jsnboss:labyrinth_core"
+    },
+    {
+      "item": "jsnboss:labyrinth_core"
+    },
+    {
+      "item": "jsnboss:labyrinth_shard"
+    },
+    {
+      "item": "jsnboss:labyrinth_shard"
+    },
+    {
+      "item": "jsnboss:labyrinth_shard"
+    },
+    {
+      "item": "jsnboss:labyrinth_shard"
+    },
+    {
+      "item": "jsnboss:labyrinth_shard"
+    },
+    {
+      "item": "jsnboss:labyrinth_shard"
+    }
+  ],
+  "result": {
+    "id": "jsnboss:labyrinth_emblem_3",
+    "count": 1
+  }
+}

@@ -13,7 +13,7 @@ import java.util.Map;
 import static com.chigusa.jsnboss.registry.ModItems.ITEMS;
 
 /**
- * 紋章システム：ボスの核・中ボスの欠片・紋章 I/II/III（15種類）。
+ * 紋章システム：ボスの核・中ボスの欠片・紋章 I/II/III（20種類）。
  * 核はボスを倒したとき近くの全員に配られる（EmblemEvents）。欠片は中ボスのルートテーブルに入っている。
  */
 public final class ModEmblems {
@@ -35,7 +35,13 @@ public final class ModEmblems {
             new EmblemSet("chain_wolf", "fenrir", "pack_alpha", "鎖狼", "Chain Wolf"),
             new EmblemSet("mecha", "iron_spider", "recon_drone", "機甲", "Mecha"),
             new EmblemSet("fallen", "fallen_valkyrie", "blackwing_attendant", "堕天", "Fallen"),
-            new EmblemSet("star_tree", "yggdrasil_spirit", "treant_warden", "星樹", "Star Tree"));
+            new EmblemSet("star_tree", "yggdrasil_spirit", "treant_warden", "星樹", "Star Tree"),
+            // 中ボスのいないボス（mid = null）：核といっしょに欠片もボスから配られる
+            new EmblemSet("tidal", "kelpie", null, "泡沫", "Seafoam"),
+            new EmblemSet("twin_bone", "skeleton_knight", null, "双骨", "Twin Bone"),
+            new EmblemSet("labyrinth", "minotaur", null, "迷宮", "Labyrinth"),
+            new EmblemSet("nightwing", "night_bird", null, "夜翼", "Nightwing"),
+            new EmblemSet("five_dragon", "ascended_dragon", null, "五元竜", "Five-Element Dragon"));
 
     public static final Map<String, DeferredItem<Item>> CORES = new LinkedHashMap<>();
     public static final Map<String, DeferredItem<Item>> SHARDS = new LinkedHashMap<>();
@@ -58,6 +64,8 @@ public final class ModEmblems {
             EMBLEMS.put(s.key(), ranks);
             BY_BOSS.put(s.boss(), s.key());
         }
+        // 分裂したミノタウロスは最後の1体が倒れたときだけ（EmblemEvents で確かめる）
+        for (String part : List.of("minotaur_axe", "minotaur_bow", "minotaur_magic")) BY_BOSS.put(part, "labyrinth");
     }
 
     public static void init() {}

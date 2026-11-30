@@ -586,6 +586,8 @@ public final class AscendedDragon {
             c.setInvulnerable(false);
             c.removeTag(BARRIER_TAG);
         }
+        // 五元竜の核と欠片を近くの全員に
+        com.chigusa.jsnboss.emblem.EmblemEvents.giveCore(sl, d, "five_dragon");
         // ボス曲のレコードを近くの全員に
         var disc = com.chigusa.jsnboss.registry.ModDiscs.DISCS.get("ascended_dragon");
         if (disc != null) {

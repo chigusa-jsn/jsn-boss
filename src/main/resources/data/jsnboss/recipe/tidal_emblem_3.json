@@ -1,0 +1,37 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "equipment",
+  "ingredients": [
+    {
+      "item": "jsnboss:tidal_emblem_2"
+    },
+    {
+      "item": "jsnboss:tidal_core"
+    },
+    {
+      "item": "jsnboss:tidal_core"
+    },
+    {
+      "item": "jsnboss:tidal_shard"
+    },
+    {
+      "item": "jsnboss:tidal_shard"
+    },
+    {
+      "item": "jsnboss:tidal_shard"
+    },
+    {
+      "item": "jsnboss:tidal_shard"
+    },
+    {
+      "item": "jsnboss:tidal_shard"
+    },
+    {
+      "item": "jsnboss:tidal_shard"
+    }
+  ],
+  "result": {
+    "id": "jsnboss:tidal_emblem_3",
+    "count": 1
+  }
+}

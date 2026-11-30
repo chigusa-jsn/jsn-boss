@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "jsnboss:item/twin_bone_emblem_1"
+  }
+}

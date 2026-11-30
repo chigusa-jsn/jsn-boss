@@ -1,0 +1,34 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "equipment",
+  "ingredients": [
+    {
+      "item": "jsnboss:nightwing_emblem_1"
+    },
+    {
+      "item": "jsnboss:nightwing_core"
+    },
+    {
+      "item": "jsnboss:nightwing_shard"
+    },
+    {
+      "item": "jsnboss:nightwing_shard"
+    },
+    {
+      "item": "jsnboss:nightwing_shard"
+    },
+    {
+      "item": "jsnboss:nightwing_shard"
+    },
+    {
+      "item": "jsnboss:nightwing_shard"
+    },
+    {
+      "item": "jsnboss:nightwing_shard"
+    }
+  ],
+  "result": {
+    "id": "jsnboss:nightwing_emblem_2",
+    "count": 1
+  }
+}

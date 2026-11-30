@@ -73,6 +73,11 @@ public class MinotaurSplitEntity extends MinotaurBase {
         this.bossEvent.setName(Component.translatable("entity.jsnboss.minotaur"));
     }
 
+    /** ほかの2体がもう倒れているか（核を配るのは最後の1体だけ） */
+    public boolean isLastAlive() {
+        return others().isEmpty();
+    }
+
     private List<MinotaurSplitEntity> others() {
         List<MinotaurSplitEntity> out = new ArrayList<>();
         if (!(level() instanceof ServerLevel sl)) return out;

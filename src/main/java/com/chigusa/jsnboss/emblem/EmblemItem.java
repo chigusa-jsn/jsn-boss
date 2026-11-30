@@ -7,6 +7,8 @@ import net.minecraft.core.Holder;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -49,6 +51,7 @@ public class EmblemItem extends Item implements ICurioItem {
             case "corpse_king" -> map.put(Attributes.MAX_HEALTH, mod(id, 0, rank * 2.0, AttributeModifier.Operation.ADD_VALUE));
             case "shadow_blade" -> map.put(Attributes.ATTACK_DAMAGE, mod(id, 0, rank, AttributeModifier.Operation.ADD_VALUE));
             case "foxfire" -> map.put(Attributes.LUCK, mod(id, 0, rank, AttributeModifier.Operation.ADD_VALUE));
+            case "labyrinth" -> map.put(Attributes.ATTACK_SPEED, mod(id, 0, rank * 0.1, AttributeModifier.Operation.ADD_MULTIPLIED_BASE));
             case "gale" -> map.put(Attributes.MOVEMENT_SPEED, mod(id, 0, rank * 0.05, AttributeModifier.Operation.ADD_MULTIPLIED_BASE));
             case "boulder" -> {
                 map.put(Attributes.ARMOR, mod(id, 0, rank * 2.0, AttributeModifier.Operation.ADD_VALUE));
@@ -70,6 +73,11 @@ public class EmblemItem extends Item implements ICurioItem {
         if (e.level().isClientSide) return;
         switch (key) {
             case "frostbloom" -> e.setTicksFrozen(0);
+            case "nightwing" -> {
+                MobEffectInstance nv = e.getEffect(MobEffects.NIGHT_VISION);
+                if (nv == null || (!nv.isInfiniteDuration() && nv.getDuration() < 220))
+                    e.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, 300, 0, true, false, true));
+            }
             case "star_tree" -> {
                 int every = (int) pick(160, 120, 80);
                 if (e.tickCount % every == 0 && e.getHealth() < e.getMaxHealth()) e.heal(2.0F);

@@ -70,6 +70,9 @@ public final class EmblemEvents {
                         return;
                     }
                 }
+                case "tidal" -> {
+                    if (src.is(DamageTypeTags.IS_FALL)) event.setAmount(event.getAmount() * (float) (1 - def.pick(0.4, 0.6, 0.8)));
+                }
                 case "verdant" -> {
                     if (src.is(DamageTypeTags.IS_EXPLOSION)) event.setAmount(event.getAmount() * (float) (1 - def.pick(0.3, 0.5, 0.7)));
                 }
@@ -109,6 +112,23 @@ public final class EmblemEvents {
                     event.setAmount(event.getAmount() + 3.0F);
                     strikeVisual(victim);
                 }
+            }
+            case "twin_bone" -> {
+                if (melee && attacker.getRandom().nextFloat() < atk.pick(0.10, 0.15, 0.20)) {
+                    event.setAmount(event.getAmount() * 2.0F);
+                    if (victim.level() instanceof ServerLevel sl) {
+                        sl.sendParticles(ParticleTypes.SWEEP_ATTACK, victim.getX(), victim.getY(0.6), victim.getZ(), 2, 0.3, 0.2, 0.3, 0);
+                        sl.playSound(null, victim.getX(), victim.getY(), victim.getZ(), SoundEvents.SKELETON_HURT, SoundSource.PLAYERS, 0.7F, 1.4F);
+                    }
+                }
+            }
+            case "nightwing" -> {
+                if (attacker.level().isNight() || attacker.level().getMaxLocalRawBrightness(attacker.blockPosition()) < 8)
+                    event.setAmount(event.getAmount() * (float) (1 + atk.pick(0.1, 0.2, 0.3)));
+            }
+            case "five_dragon" -> {
+                if (victim instanceof com.chigusa.jsnboss.entity.AbstractBoss || victim.getType().is(net.neoforged.neoforge.common.Tags.EntityTypes.BOSSES))
+                    event.setAmount(event.getAmount() * (float) (1 + atk.pick(0.1, 0.2, 0.3)));
             }
             case "mecha" -> {
                 if (src.is(DamageTypeTags.IS_PROJECTILE)) event.setAmount(event.getAmount() * (float) (1 + atk.pick(0.1, 0.2, 0.3)));
@@ -180,11 +200,24 @@ public final class EmblemEvents {
         if (!id.getNamespace().equals(BossConstants.MODID) || src.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return;
         String key = ModEmblems.BY_BOSS.get(id.getPath());
         if (key == null || !(dead.level() instanceof ServerLevel sl)) return;
+        // 分裂したミノタウロスは、最後の1体のときだけ
+        if (dead instanceof com.chigusa.jsnboss.entity.MinotaurSplitEntity m && !m.isLastAlive()) return;
+        giveCore(sl, dead, key);
+    }
+
+    /** 近くにいた全員に核を1つ（中ボスのいないボスは欠片3〜5個も）配る */
+    public static void giveCore(ServerLevel sl, LivingEntity dead, String key) {
+        boolean withShards = ModEmblems.SETS.stream().anyMatch(s -> s.key().equals(key) && s.mid() == null);
+        double range = dead instanceof net.minecraft.world.entity.boss.enderdragon.EnderDragon ? 160.0 : CORE_RANGE;
         for (ServerPlayer p : sl.players()) {
-            if (p.isSpectator() || p.distanceToSqr(dead) > CORE_RANGE * CORE_RANGE) continue;
+            if (p.isSpectator() || p.distanceToSqr(dead) > range * range) continue;
             ItemStack core = new ItemStack(ModEmblems.CORES.get(key).get());
             p.sendSystemMessage(Component.translatable("emblem.jsnboss.got_core", core.getHoverName()).withStyle(ChatFormatting.GOLD));
             if (!p.getInventory().add(core)) p.drop(core, false);
+            if (withShards) {
+                ItemStack shards = new ItemStack(ModEmblems.SHARDS.get(key).get(), 3 + sl.random.nextInt(3));
+                if (!p.getInventory().add(shards)) p.drop(shards, false);
+            }
             sl.playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 0.6F, 1.4F);
         }
     }

@@ -24,6 +24,12 @@ SETS = [
     ('mecha', 'iron_spider', 'recon_drone', '機甲', 'Mecha'),
     ('fallen', 'fallen_valkyrie', 'blackwing_attendant', '堕天', 'Fallen'),
     ('star_tree', 'yggdrasil_spirit', 'treant_warden', '星樹', 'Star Tree'),
+    # 中ボスのいないボス：核といっしょに欠片もボスから配られる
+    ('tidal', 'kelpie', None, '泡沫', 'Seafoam'),
+    ('twin_bone', 'skeleton_knight', None, '双骨', 'Twin Bone'),
+    ('labyrinth', 'minotaur', None, '迷宮', 'Labyrinth'),
+    ('nightwing', 'night_bird', None, '夜翼', 'Nightwing'),
+    ('five_dragon', 'ascended_dragon', None, '五元竜', 'Five-Element Dragon'),
 ]
 
 # 効果の説明（I / II / III）
@@ -43,6 +49,11 @@ JA = {
     'mecha': lambda a, b: f'飛び道具のダメージ +{a}%',
     'fallen': lambda a, b: f'落下中の攻撃 +{a}%',
     'star_tree': lambda a, b: f'{a}秒ごとに体力 2 回復',
+    'tidal': lambda a, b: f'落下ダメージ -{a}%',
+    'twin_bone': lambda a, b: f'攻撃時 {a}% でもう一撃（ダメージ2倍）',
+    'labyrinth': lambda a, b: f'攻撃速度 +{a}%',
+    'nightwing': lambda a, b: f'暗視・暗い場所と夜の攻撃 +{a}%',
+    'five_dragon': lambda a, b: f'ボスへのダメージ +{a}%',
 }
 EN = {
     'crimson': lambda a, b: f'Attacks set targets on fire for {a}s; fire damage taken -{b}%',
@@ -60,6 +71,11 @@ EN = {
     'mecha': lambda a, b: f'Projectile damage +{a}%',
     'fallen': lambda a, b: f'Attacks while falling +{a}%',
     'star_tree': lambda a, b: f'Heal 2 health every {a}s',
+    'tidal': lambda a, b: f'Fall damage taken -{a}%',
+    'twin_bone': lambda a, b: f'{a}% chance on hit to strike twice (double damage)',
+    'labyrinth': lambda a, b: f'Attack Speed +{a}%',
+    'nightwing': lambda a, b: f'Night Vision; attacks in the dark or at night +{a}%',
+    'five_dragon': lambda a, b: f'Damage to bosses +{a}%',
 }
 VALS = {
     'crimson': [(2, 30), (3, 50), (4, 70)],
@@ -77,6 +93,11 @@ VALS = {
     'mecha': [(10, 0), (20, 0), (30, 0)],
     'fallen': [(20, 0), (35, 0), (50, 0)],
     'star_tree': [(8, 0), (6, 0), (4, 0)],
+    'tidal': [(40, 0), (60, 0), (80, 0)],
+    'twin_bone': [(10, 0), (15, 0), (20, 0)],
+    'labyrinth': [(10, 0), (20, 0), (30, 0)],
+    'nightwing': [(10, 0), (20, 0), (30, 0)],
+    'five_dragon': [(10, 0), (20, 0), (30, 0)],
 }
 ROMAN = ['I', 'II', 'III']
 
@@ -116,17 +137,18 @@ def main():
             'type': 'minecraft:crafting_shapeless', 'category': 'equipment',
             'ingredients': [{'item': item(ems[1])}] + [{'item': item(core)}] * 2 + [{'item': item(shard)}] * 6,
             'result': {'id': item(ems[2]), 'count': 1}})
-        # 中ボスのルートテーブルに欠片を足す
-        lp = os.path.join(ROOT, f'data/{NS}/loot_table/entities/{mid}.json')
-        with open(lp, encoding='utf-8') as f:
-            lt = json.load(f)
-        lt['pools'] = [p for p in lt['pools'] if not any(e.get('name', '').endswith('_shard') for e in p.get('entries', []))]
-        lt['pools'].append({'rolls': 1, 'entries': [{'type': 'minecraft:item', 'name': item(shard), 'functions': [
-            {'function': 'minecraft:set_count', 'count': {'type': 'minecraft:uniform', 'min': 1, 'max': 2}},
-            {'function': 'minecraft:enchanted_count_increase', 'enchantment': 'minecraft:looting',
-             'count': {'type': 'minecraft:uniform', 'min': 0, 'max': 1}}]}],
-            'conditions': [{'condition': 'minecraft:killed_by_player'}]})
-        dump(f'data/{NS}/loot_table/entities/{mid}.json', lt)
+        # 中ボスのルートテーブルに欠片を足す（中ボスのいないボスは EmblemEvents で核といっしょに配る）
+        if mid is not None:
+            lp = os.path.join(ROOT, f'data/{NS}/loot_table/entities/{mid}.json')
+            with open(lp, encoding='utf-8') as f:
+                lt = json.load(f)
+            lt['pools'] = [p for p in lt['pools'] if not any(e.get('name', '').endswith('_shard') for e in p.get('entries', []))]
+            lt['pools'].append({'rolls': 1, 'entries': [{'type': 'minecraft:item', 'name': item(shard), 'functions': [
+                {'function': 'minecraft:set_count', 'count': {'type': 'minecraft:uniform', 'min': 1, 'max': 2}},
+                {'function': 'minecraft:enchanted_count_increase', 'enchantment': 'minecraft:looting',
+                 'count': {'type': 'minecraft:uniform', 'min': 0, 'max': 1}}]}],
+                'conditions': [{'condition': 'minecraft:killed_by_player'}]})
+            dump(f'data/{NS}/loot_table/entities/{mid}.json', lt)
         # 言語
         lang_ja[f'item.{NS}.{core}'] = f'{ja}の核'
         lang_ja[f'item.{NS}.{shard}'] = f'{ja}の欠片'
