@@ -179,6 +179,13 @@ public class BoulderEntity extends Entity {
     private void impact() {
         if (variant() == TNT) {
             Blasts.blast(level(), owner, this.position(), 3.0, damage);
+            // 夜翼の大怪鳥の爆撃：当たると8秒「断食」（食べ物を食べられない）
+            if (owner instanceof NightBirdEntity) {
+                for (LivingEntity e : level().getEntitiesOfClass(LivingEntity.class, this.getBoundingBox().inflate(3.0),
+                        e -> e.isAlive() && !(e instanceof AbstractBoss) && !e.isSpectator())) {
+                    e.addEffect(new net.minecraft.world.effect.MobEffectInstance(com.chigusa.jsnboss.registry.ModEffects.FASTING, 160, 0));
+                }
+            }
             this.discard();
             return;
         }

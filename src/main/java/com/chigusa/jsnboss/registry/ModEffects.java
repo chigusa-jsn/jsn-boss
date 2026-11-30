@@ -22,5 +22,9 @@ public final class ModEffects {
     public static final DeferredHolder<MobEffect, StunEffect> STUN =
             MOB_EFFECTS.register("stun", StunEffect::new);
 
+    /** 断食：食べ物を食べられない */
+    public static final DeferredHolder<MobEffect, com.chigusa.jsnboss.effect.FastingEffect> FASTING =
+            MOB_EFFECTS.register("fasting", com.chigusa.jsnboss.effect.FastingEffect::new);
+
     private ModEffects() {}
 }

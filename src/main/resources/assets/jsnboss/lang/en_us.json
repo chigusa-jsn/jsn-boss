@@ -544,5 +544,7 @@
   "message.jsnboss.ascended_dragon_stage3": "§eHeads of thunder and starlight! All five heads have awakened!",
   "message.jsnboss.ascended_dragon_roar": "§dThe Five-Element Roar is coming!",
   "item.jsnboss.music_disc_ascended_dragon": "Boss Music Disc",
-  "jukebox_song.jsnboss.ascended_dragon": "JSN Boss - Five Elements of the End"
+  "jukebox_song.jsnboss.ascended_dragon": "JSN Boss - Five Elements of the End",
+  "effect.jsnboss.fasting": "Fasting",
+  "message.jsnboss.fasting": "You cannot eat while Fasting!"
 }

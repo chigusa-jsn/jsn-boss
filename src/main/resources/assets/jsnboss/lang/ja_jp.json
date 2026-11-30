@@ -544,5 +544,7 @@
   "message.jsnboss.ascended_dragon_stage3": "§e雷と星の首が生えた！五つ首がそろった！",
   "message.jsnboss.ascended_dragon_roar": "§d五元の咆哮が来る！",
   "item.jsnboss.music_disc_ascended_dragon": "ボス曲のレコード",
-  "jukebox_song.jsnboss.ascended_dragon": "JSN Boss - 五元の終焉"
+  "jukebox_song.jsnboss.ascended_dragon": "JSN Boss - 五元の終焉",
+  "effect.jsnboss.fasting": "断食",
+  "message.jsnboss.fasting": "断食のせいで食べられない！"
 }
