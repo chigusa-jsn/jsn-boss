@@ -586,5 +586,6 @@
   "item.jsnboss.five_dragon_emblem_2": "Five-Element Dragon Emblem II",
   "emblem.jsnboss.five_dragon.effect_2": "Damage to bosses +20%",
   "item.jsnboss.five_dragon_emblem_3": "Five-Element Dragon Emblem III",
-  "emblem.jsnboss.five_dragon.effect_3": "Damage to bosses +30%"
+  "emblem.jsnboss.five_dragon.effect_3": "Damage to bosses +30%",
+  "effect.jsnboss.inverted": "Inverted Controls"
 }

@@ -26,5 +26,9 @@ public final class ModEffects {
     public static final DeferredHolder<MobEffect, com.chigusa.jsnboss.effect.FastingEffect> FASTING =
             MOB_EFFECTS.register("fasting", com.chigusa.jsnboss.effect.FastingEffect::new);
 
+    /** 反転：前後・左右の操作が逆になる */
+    public static final DeferredHolder<MobEffect, com.chigusa.jsnboss.effect.InvertedEffect> INVERTED =
+            MOB_EFFECTS.register("inverted", com.chigusa.jsnboss.effect.InvertedEffect::new);
+
     private ModEffects() {}
 }

@@ -586,5 +586,6 @@
   "item.jsnboss.five_dragon_emblem_2": "五元竜の紋章 II",
   "emblem.jsnboss.five_dragon.effect_2": "ボスへのダメージ +20%",
   "item.jsnboss.five_dragon_emblem_3": "五元竜の紋章 III",
-  "emblem.jsnboss.five_dragon.effect_3": "ボスへのダメージ +30%"
+  "emblem.jsnboss.five_dragon.effect_3": "ボスへのダメージ +30%",
+  "effect.jsnboss.inverted": "反転"
 }

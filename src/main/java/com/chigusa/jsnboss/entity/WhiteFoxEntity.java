@@ -62,6 +62,7 @@ public class WhiteFoxEntity extends AbstractBoss {
         LASER(56, 140, "laser"),
         LEAP(20, 80, "leap"),
         SWORD_RAIN(48, 220, "sword_rain"),
+        INVERT_CIRCLE(28, 300, "pillar"),
         PHASE_CHANGE(60, 0, "phase_change");
 
         public final int length, cooldown;
@@ -87,7 +88,7 @@ public class WhiteFoxEntity extends AbstractBoss {
         this.xpReward = isClone() ? 0 : 250;
     }
 
-    public static AttributeSupplier.Builder createAttributes() { return attributes(1600.0, 6.0); }
+    public static AttributeSupplier.Builder createAttributes() { return attributes(2000.0, 6.0); }
 
     public static AttributeSupplier.Builder createCloneAttributes() { return attributes(1.0, 0.0); }
 
@@ -125,6 +126,7 @@ public class WhiteFoxEntity extends AbstractBoss {
     @Override
     protected void bossAiStep() {
         LivingEntity target = this.getTarget();
+        tickInvertZones();
         if (isClone() && cloneExpired()) {
             vanishBurst(this.position());
             this.discard();
@@ -172,6 +174,7 @@ public class WhiteFoxEntity extends AbstractBoss {
         add(pool, Attack.PILLAR, 3);
         if (sight && dist < 20) add(pool, Attack.FLASH, 2);
         if (sight && dist > 5) add(pool, Attack.LASER, 3);
+        if (!isClone() && invertZones.isEmpty()) add(pool, Attack.INVERT_CIRCLE, 2);
         if (isPhase2()) {
             if (countClones() == 0) add(pool, Attack.ILLUSION, 3);
             add(pool, Attack.SWORD_RAIN, 3);
@@ -200,6 +203,35 @@ public class WhiteFoxEntity extends AbstractBoss {
         this.globalCooldown = done == Attack.PHASE_CHANGE ? 10 : (isPhase2() ? 26 : 42);
     }
 
+    // ============================================================ 反転の魔法陣
+    private static final float INVERT_RADIUS = 4.5F;
+    private static final int INVERT_TICKS = 160;
+    /** 張っている魔法陣：x, y, z, 残り tick */
+    private final List<double[]> invertZones = new ArrayList<>();
+
+    private void tickInvertZones() {
+        if (invertZones.isEmpty() || !(level() instanceof ServerLevel sl)) return;
+        invertZones.removeIf(z -> --z[3] <= 0 || !this.isAlive());
+        for (double[] z : invertZones) {
+            if (z[3] % 4 == 0) {
+                double a = this.tickCount * 0.3;
+                for (int k = 0; k < 6; k++) {
+                    double b = a + k * Math.PI / 3;
+                    sl.sendParticles(ParticleTypes.WITCH, z[0] + Math.cos(b) * INVERT_RADIUS, z[1] + 0.2, z[2] + Math.sin(b) * INVERT_RADIUS, 1, 0, 0.05, 0, 0);
+                }
+            }
+            if (z[3] % 5 != 0) continue;
+            for (Player p : sl.getEntitiesOfClass(Player.class, new AABB(z[0] - INVERT_RADIUS, z[1] - 1, z[2] - INVERT_RADIUS,
+                    z[0] + INVERT_RADIUS, z[1] + 3, z[2] + INVERT_RADIUS), p -> !p.isSpectator() && !p.isCreative())) {
+                double dx = p.getX() - z[0], dz = p.getZ() - z[2];
+                if (dx * dx + dz * dz > INVERT_RADIUS * INVERT_RADIUS) continue;
+                boolean fresh = !p.hasEffect(com.chigusa.jsnboss.registry.ModEffects.INVERTED);
+                p.addEffect(new MobEffectInstance(com.chigusa.jsnboss.registry.ModEffects.INVERTED, 40, 0, false, true, true), this);
+                if (fresh) sl.playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.ILLUSIONER_MIRROR_MOVE, net.minecraft.sounds.SoundSource.HOSTILE, 1.0F, 1.4F);
+            }
+        }
+    }
+
     // ============================================================ attacks
     private Vec3 mouth() {
         return this.position().add(forward().scale(2.3)).add(0, 2.2, 0);
@@ -219,6 +251,17 @@ public class WhiteFoxEntity extends AbstractBoss {
                         FoxfireEntity.shoot(this, target, start, v, isClone() ? 4 : dmg(8, 10));
                     }
                     playSound(SoundEvents.AMETHYST_BLOCK_RESONATE, 1.5F, 1.6F);
+                }
+            }
+            case INVERT_CIRCLE -> {                 // 反転の魔法陣  0.7 秒で相手の足もとに張る（8秒）
+                if (t < 12) face(target, 25);
+                if (t == 14 && target != null && level() instanceof ServerLevel sl) {
+                    Vec3 at = target.position();
+                    invertZones.add(new double[]{at.x, at.y, at.z, INVERT_TICKS});
+                    com.chigusa.jsnboss.vfx.Circles.circle(sl, at.add(0, 0.06, 0), com.chigusa.jsnboss.vfx.Circles.STAR, INVERT_RADIUS, INVERT_TICKS, 0);
+                    com.chigusa.jsnboss.vfx.Circles.circle(sl, at.add(0, 0.09, 0), com.chigusa.jsnboss.vfx.Circles.RUNE, INVERT_RADIUS * 0.55F, INVERT_TICKS,
+                            com.chigusa.jsnboss.vfx.CircleOptions.REVERSE);
+                    playSound(SoundEvents.ILLUSIONER_CAST_SPELL, 2.0F, 1.2F);
                 }
             }
             case PILLAR -> {                        // 光の柱  0.7 秒に踏み鳴らす、その 1 秒後に光が立つ
