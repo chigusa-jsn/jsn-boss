@@ -95,6 +95,9 @@ public final class BossClientEvents {
             event.registerEntityRenderer(ModEntities.YGGDRASIL_SPIRIT.get(), YggdrasilSpiritRenderer::new);
             event.registerEntityRenderer(ModEntities.SPIRIT_FAIRY.get(), SpiritFairyRenderer::new);
 
+            event.registerEntityRenderer(ModEntities.KELPIE.get(), KelpieRenderer::new);
+            event.registerEntityRenderer(ModEntities.BUBBLE.get(), BubbleRenderer::new);
+
             VariantRenderers.register(event);
         }
     }

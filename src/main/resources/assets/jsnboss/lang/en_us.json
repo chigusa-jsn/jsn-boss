@@ -464,5 +464,8 @@
   "emblem.jsnboss.rank_2": "Rank II",
   "emblem.jsnboss.rank_3": "Rank III",
   "emblem.jsnboss.next": "Next rank: %s",
-  "emblem.jsnboss.got_core": "You obtained %s!"
+  "emblem.jsnboss.got_core": "You obtained %s!",
+  "entity.jsnboss.kelpie": "Kelpie of the Foam Marsh",
+  "entity.jsnboss.bubble": "Bubble Prison",
+  "item.jsnboss.kelpie_spawn_egg": "Kelpie of the Foam Marsh Spawn Egg"
 }

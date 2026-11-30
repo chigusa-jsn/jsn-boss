@@ -134,5 +134,13 @@
         "stream": true
       }
     ]
+  },
+  "music.kelpie": {
+    "sounds": [
+      {
+        "name": "jsnboss:music/kelpie",
+        "stream": true
+      }
+    ]
   }
 }

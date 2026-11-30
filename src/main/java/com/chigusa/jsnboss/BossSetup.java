@@ -82,6 +82,7 @@ public final class BossSetup {
         event.put(ModEntities.YGGDRASIL.get(), YggdrasilEntity.createAttributes().build());
         event.put(ModEntities.GOLDEN_FRUIT.get(), GoldenFruitEntity.createAttributes().build());
         event.put(ModEntities.YGGDRASIL_SPIRIT.get(), com.chigusa.jsnboss.entity.YggdrasilSpiritEntity.createAttributes().build());
+        event.put(ModEntities.KELPIE.get(), com.chigusa.jsnboss.entity.KelpieEntity.createAttributes().build());
         event.put(ModEntities.SPIRIT_FAIRY.get(), com.chigusa.jsnboss.entity.SpiritFairyEntity.createAttributes().build());
 
         // 亜種（バニラと同じ能力値に、少しだけ上乗せ）

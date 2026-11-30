@@ -1386,6 +1386,52 @@ def pip_halo(bd, p):
     pip_orb(bd, p)
     bd.ellipse([8, 8, 40, 40], outline=(255, 255, 255, 230), width=3)
 
+# ============================================================ 泡沢のケルピー
+def kp_pal(stage):
+    if stage == 0:
+        return pal("#123c46", "#3fb8c4", "#04141a", (120, 230, 255, 190), "#04161c", "#0f3a48",
+                   "#d8fbff", "#5fd0f0", "#6fe0ff", "#1f8fb8", "#effdff", empty="#08161a")
+    return pal("#1a3a5a", "#8fd8ff", "#060e1c", (170, 240, 255, 220), "#061020", "#163a68",
+               "#f4feff", "#9ff6ff", "#bff4ff", "#3a9fe0", "#ffffff", empty="#0a121e")
+
+
+def kp_emblem(c, p, stage):
+    cx, cy, _ = EMB
+    # 横向きの馬の頭（左向き）と、たてがみの波
+    head = [(cx + 6, cy - 9), (cx + 1, cy - 8), (cx - 4, cy - 4.5), (cx - 8.5, cy + 1), (cx - 9, cy + 3.5), (cx - 6.5, cy + 4.5),
+            (cx - 2.5, cy + 2.5), (cx + 1, cy + 3), (cx + 3.5, cy + 9), (cx + 8.5, cy + 9), (cx + 7.5, cy + 1)]
+    c.grad_poly(head, mix(p["light"], (255, 255, 255, 255), 0.2), p["dark"])
+    c.poly(head, None, outline=p["edge"], width=0.4)
+    c.poly([(cx + 3, cy - 8.5), (cx + 4.5, cy - 12), (cx + 6, cy - 8.8)], p["accent"], outline=p["edge"], width=0.3)
+    for k in range(4):   # 水のたてがみ
+        y = cy - 6 + k * 3.6
+        c.line([(cx + 6.5, y), (cx + 9 + (k % 2), y + 1.4), (cx + 10.5, y + 3.2)], p["accent"], 1.0)
+    eye = (170, 250, 255, 255) if stage == 0 else (255, 255, 255, 255)
+    c.glow(lambda d, col: d.ellipse([(cx - 2.2) * S, (cy - 3.6) * S, (cx - 0.4) * S, (cy - 2.0) * S], fill=col), eye, blur=0.7)
+    c.circle(cx - 1.3, cy - 2.8, 0.8, fill=eye)
+    c.line([(cx - 3.5, cy - 0.8), (cx + 4, cy - 1.5)], (201, 162, 39, 255), 0.5)      # くつわ
+
+
+def kp_front(c, p, stage):
+    rnd = random.Random(12)
+    spots = [(44, 6, 2.6), (60, 4.5, 1.6), (206, 6, 2.2), (222, 4.5, 3.0), (232, 27.5, 2.0), (120, 28.5, 1.8), (150, 28.8, 1.3)]
+    if stage:
+        spots += [(80, 5, 1.5), (176, 28.5, 2.2), (196, 4.5, 1.4), (100, 29, 1.6)]
+    for (x, y, r) in spots:
+        c.circle(x, y, r, fill=mix(p["fill_hi"], (0, 0, 0, 0), 0.75), outline=p["edge"], width=0.5)
+        c.circle(x, y, r, outline=p["accent"], width=0.3)
+        c.circle(x - r * 0.35, y - r * 0.35, r * 0.25, fill=(255, 255, 255, 230))
+    for _ in range(6 + stage * 4):   # さざ波
+        x = rnd.uniform(70, 230); y = rnd.choice([rnd.uniform(26.5, 30)])
+        pts = [(x + i * 1.5, y + (0.6 if i % 2 else -0.6)) for i in range(5)]
+        c.line(pts, mix(p["fill_hi"], (0, 0, 0, 0), 0.3), 0.35)
+
+
+def pip_bubble(bd, p):
+    pip_orb(bd, p)
+    bd.ellipse([12, 12, 22, 22], fill=(255, 255, 255, 220))
+
+
 BOSSES = {
     "fire_knight": (2, fk_pal, dict(emblem_fn=fk_emblem, orn_back=fk_back, orn_front=fk_front, pip_fn=pip_ember)),
     "ice_witch": (2, iw_pal, dict(emblem_fn=iw_emblem, orn_back=iw_back, orn_front=iw_front, pip_fn=pip_ice)),
@@ -1402,6 +1448,7 @@ BOSSES = {
     "iron_spider": (2, is_pal, dict(emblem_fn=is_emblem, orn_back=is_back, orn_front=is_front, plate_fn=is_plate, ring_fn=is_ring, pip_fn=pip_gear)),
     "fallen_valkyrie": (2, fv_pal, dict(emblem_fn=fv_emblem, orn_back=fv_back, orn_front=fv_front, pip_fn=pip_feather)),
     "yggdrasil_spirit": (2, sp_pal, dict(emblem_fn=sp_emblem, orn_back=sp_back, orn_mid=sp_mid, orn_front=sp_front, pip_fn=pip_halo)),
+    "kelpie": (2, kp_pal, dict(emblem_fn=kp_emblem, orn_front=kp_front, pip_fn=pip_bubble)),
     "yggdrasil": (3, yg_pal, dict(emblem_fn=yg_emblem, orn_back=yg_back, orn_front=yg_front, plate_fn=yg_plate, ring_fn=yg_ring, pip_fn=pip_seed)),
 }
 

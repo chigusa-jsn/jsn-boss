@@ -280,5 +280,14 @@ public final class ModEntities {
             ENTITY_TYPES.register("mob_bolt", () -> EntityType.Builder.<com.chigusa.jsnboss.mob.MobBoltEntity>of(com.chigusa.jsnboss.mob.MobBoltEntity::new, MobCategory.MISC)
                     .sized(0.4F, 0.4F).clientTrackingRange(8).updateInterval(1).noSave().build("mob_bolt"));
 
+    // ---- 泡沢のケルピー
+    public static final DeferredHolder<EntityType<?>, EntityType<com.chigusa.jsnboss.entity.KelpieEntity>> KELPIE =
+            ENTITY_TYPES.register("kelpie", () -> EntityType.Builder.<com.chigusa.jsnboss.entity.KelpieEntity>of(com.chigusa.jsnboss.entity.KelpieEntity::new, MobCategory.MONSTER)
+                    .sized(2.0F, 3.4F).clientTrackingRange(10).build("kelpie"));
+
+    public static final DeferredHolder<EntityType<?>, EntityType<com.chigusa.jsnboss.entity.BubbleEntity>> BUBBLE =
+            ENTITY_TYPES.register("bubble", () -> EntityType.Builder.<com.chigusa.jsnboss.entity.BubbleEntity>of(com.chigusa.jsnboss.entity.BubbleEntity::new, MobCategory.MISC)
+                    .sized(1.4F, 1.7F).clientTrackingRange(8).updateInterval(1).noSave().build("bubble"));
+
     private ModEntities() {}
 }

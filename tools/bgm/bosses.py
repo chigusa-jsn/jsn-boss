@@ -191,6 +191,19 @@ Gb6:4 F6:2 Eb6:2 Bb5:4 Gb5:4  Ab5:4 B5:4 Eb6:4 Gb6:4  F6:6 Eb6:2 B5:8  Bb5:8 D6:
 Eb6:2 Gb6:2 B6:4 Bb6:4 Gb6:4  F6:2 Ab6:2 F6:4 Db6:4 Ab5:4  D6:4 F6:4 Bb6:8  Bb6:12 r:4"""),
     ])
 
+SONGS['kelpie'] = dict(name='泡沢の駿馬', bpm=170, steps=12, duty=0.125,
+    chords={'Dm': [38, 41, 45], 'Bb': [46, 50, 53], 'C': [36, 40, 43], 'A': [45, 49, 52], 'Gm': [43, 46, 50], 'F': [41, 45, 48]},
+    arp=([0, 1, 2, 1, 2, 3], 1, 2),
+    sections=[
+        dict(id='intro', chords=['Dm', 'Bb', 'Dm', 'A'], drums='gallop', bass='gallop', fill='snare', crash=False),
+        dict(id='A', chords=['Dm', 'Bb', 'C', 'A', 'Dm', 'Bb', 'Gm', 'A'], drums='gallop', bass='gallop', double=-12,
+             mel="""D5:3 F5:3 A5:3 D6:3  C6:6 Bb5:3 A5:3  G5:3 E5:3 C5:3 E5:3  A5:9 r:3
+D6:3 E6:3 F6:3 A6:3  G6:6 F6:3 D6:3  Bb5:3 D6:3 G6:3 F6:3  E6:9 C#6:3"""),
+        dict(id='B', chords=['Bb', 'C', 'Dm', 'Dm', 'Gm', 'A', 'Dm', 'A'], drums='drive', bass='pump', double=-12,
+             mel="""F6:6 E6:3 D6:3  E6:6 D6:3 C6:3  D6:3 A5:3 F5:3 A5:3  D6:12
+Bb5:3 D6:3 G6:3 Bb6:3  A6:6 G6:3 E6:3  F6:3 E6:3 D6:3 A5:3  C#6:9 r:3"""),
+    ])
+
 def _add_reprise():
     """最後にテーマ(A)をもう一度、Bの勢いのまま重ねて盛り上げる"""
     for song in SONGS.values():

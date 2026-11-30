@@ -32,6 +32,7 @@ public final class ModTabs {
                 out.accept(ModItems.FALLEN_VALKYRIE_SPAWN_EGG.get());
                 out.accept(ModItems.YGGDRASIL_SPAWN_EGG.get());
                 out.accept(ModItems.YGGDRASIL_SPIRIT_SPAWN_EGG.get());
+                out.accept(ModItems.KELPIE_SPAWN_EGG.get());
             })
             .build());
 
