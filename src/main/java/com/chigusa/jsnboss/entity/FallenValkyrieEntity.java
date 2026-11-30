@@ -68,6 +68,7 @@ public class FallenValkyrieEntity extends AbstractBoss {
         SPEAR_RAIN(36, 90, "spear_rain"),
         DIVE(60, 0, "dive"),
         PRISON(48, 260, "prison"),
+        GRAND_CHANT(400, 500, "prison"),
         PHASE_CHANGE(60, 0, "phase_change");
 
         public final int length, cooldown;
@@ -96,7 +97,7 @@ public class FallenValkyrieEntity extends AbstractBoss {
 
     public static AttributeSupplier.Builder createAttributes() {
         return Monster.createMonsterAttributes()
-                .add(Attributes.MAX_HEALTH, 2200.0)
+                .add(Attributes.MAX_HEALTH, 3000.0)
                 .add(Attributes.ARMOR, 12.0)
                 .add(Attributes.ARMOR_TOUGHNESS, 4.0)
                 .add(Attributes.ATTACK_DAMAGE, 14.0)
@@ -142,7 +143,8 @@ public class FallenValkyrieEntity extends AbstractBoss {
             tickAttack(target);
             return;
         }
-        if (!isPhase2() && getHealth() <= getMaxHealth() * 0.5F) {
+        // 1000 ずつ3本：2本目で第2形態、3本目で第3形態「堕天の極み」
+        if ((getPhase() < 2 && getHealth() <= getMaxHealth() * 2 / 3F) || (getPhase() == 2 && getHealth() <= getMaxHealth() / 3F)) {
             startAttack(Attack.PHASE_CHANGE);
             return;
         }
@@ -200,6 +202,7 @@ public class FallenValkyrieEntity extends AbstractBoss {
         } else {
             add(pool, Attack.TAKEOFF, 2);
             if (isPhase2()) add(pool, Attack.PRISON, 2);
+            if (getPhase() >= 3) add(pool, Attack.GRAND_CHANT, 5);
             if (dist < 5) {
                 add(pool, Attack.THRUST, 4);
                 add(pool, Attack.SWEEP, 3);
@@ -367,10 +370,12 @@ public class FallenValkyrieEntity extends AbstractBoss {
                     shake(8);
                 }
             }
+            case GRAND_CHANT -> tickGrandChant(t);
             case PHASE_CHANGE -> {                  // 第2形態へ  1.5 秒に翼を広げて光が赤紫に
                 if (t == 1 && isFlying()) setFlying(false);
                 if (t == 30) {
-                    setPhase(2);
+                    setPhase(getPhase() + 1);
+                    if (getPhase() >= 3) cooldowns.put(Attack.GRAND_CHANT, 0);
                     shake(20);
                     playSound(SoundEvents.WITHER_SPAWN, 2.0F, 1.6F);
                     if (level() instanceof ServerLevel sl) {
@@ -386,6 +391,65 @@ public class FallenValkyrieEntity extends AbstractBoss {
             default -> {}
         }
         if (attackTick >= attack.length) endAttack();
+    }
+
+    // ============================================================ 大詠唱（第3形態）
+    /** 1マスの大きさ（ブロック）と、陣を並べる広さ（マス） */
+    private static final double CELL = 2.0;
+    private static final int GRID = 6;
+    private static final int CHANT_WARN = 30;
+    private Vec3 chantCenter = Vec3.ZERO;
+    private int chantWave, chantNext;
+
+    /**
+     * 大詠唱：その場で20秒詠唱する（詠唱中も攻撃は通る）。
+     * 3〜5秒ごとに、周りに3列おきの魔法陣が点々と現れ、1.5秒後に槍が生える。
+     * 次の波では列が2つずれる（◯××◯×× → ××◯××◯）ので、陣のないマスへ移って避ける。
+     */
+    private void tickGrandChant(int t) {
+        if (!(level() instanceof ServerLevel sl)) return;
+        if (t == 1) {
+            if (isFlying()) setFlying(false);
+            chantCenter = position();
+            chantWave = 0;
+            chantNext = 20;
+            com.chigusa.jsnboss.vfx.Circles.grand(sl, chantCenter, com.chigusa.jsnboss.vfx.Circles.HOLY, 5.0F, Attack.GRAND_CHANT.length);
+            playSound(SoundEvents.EVOKER_PREPARE_SUMMON, 2.5F, 0.7F);
+        }
+        this.getNavigation().stop();
+        this.setDeltaMovement(0, getDeltaMovement().y, 0);
+        if (t % 6 == 0) sl.sendParticles(new DustParticleOptions(MAGENTA, 1.5F), getX(), getY() + 3.2, getZ(), 6, 0.8, 0.4, 0.8, 0);
+        if (t != chantNext || t > Attack.GRAND_CHANT.length - CHANT_WARN - 10) return;
+        int offset = Math.floorMod(chantWave * 2, 3);
+        chantWave++;
+        chantNext = t + 60 + random.nextInt(41);            // 3〜5秒ごと
+        float dmg = 14.0F;
+        for (int i = -GRID; i <= GRID; i++) {
+            if (Math.floorMod(i, 3) != offset) continue;
+            for (int j = -GRID; j <= GRID; j++) {
+                if (i == 0 && Math.abs(j) <= 1) continue;     // 自分の足もとは空ける
+                double x = chantCenter.x + i * CELL, z = chantCenter.z + j * CELL;
+                double y = groundY(x, chantCenter.y + 3, z);
+                com.chigusa.jsnboss.vfx.Circles.circle(sl, new Vec3(x, y + 0.06, z), com.chigusa.jsnboss.vfx.Circles.HOLY, 0.95F,
+                        CHANT_WARN + 8, com.chigusa.jsnboss.vfx.CircleOptions.CHARGE);
+                BladeSpikeEntity.spawnSpear(this, x, y, z, CHANT_WARN, dmg);
+            }
+        }
+        playSound(SoundEvents.BELL_RESONATE, 2.0F, 1.3F);
+        playSound(SoundEvents.AMETHYST_BLOCK_CHIME, 2.0F, 0.8F);
+    }
+
+    // ---- ボスバー：1000 ずつ3本
+    @Override
+    protected float bossBarProgress() {
+        float third = getMaxHealth() / 3F, hp = getHealth();
+        float base = getPhase() >= 3 ? 0 : getPhase() == 2 ? third : third * 2;
+        return Mth.clamp((hp - base) / third, 0, 1);
+    }
+
+    @Override
+    protected int bossBarsLeft() {
+        return getPhase() >= 3 ? 0 : getPhase() == 2 ? 1 : 2;
     }
 
     private void diveImpact() {
@@ -436,6 +500,10 @@ public class FallenValkyrieEntity extends AbstractBoss {
         if (random.nextInt(isFlying() ? 1 : 3) == 0) {             // 翼から舞い落ちる光の粒
             level().addParticle(new DustParticleOptions(c, 1.0F), getX() + (random.nextDouble() - 0.5) * 3,
                     getY() + 1.5 + random.nextDouble() * 2, getZ() + (random.nextDouble() - 0.5) * 3, 0, -0.03, 0);
+        }
+        if (getPhase() >= 3 && random.nextInt(2) == 0) {         // 第3形態：黒い羽が舞う
+            level().addParticle(new DustParticleOptions(new Vector3f(0.08F, 0.02F, 0.08F), 1.4F), getX() + (random.nextDouble() - 0.5) * 3.5,
+                    getY() + 1.5 + random.nextDouble() * 2.5, getZ() + (random.nextDouble() - 0.5) * 3.5, 0, -0.04, 0);
         }
         if (isPhase2() && random.nextInt(5) == 0) {
             level().addParticle(ParticleTypes.ASH, getX() + (random.nextDouble() - 0.5) * 2, getY() + 3, getZ() + (random.nextDouble() - 0.5) * 2, 0, -0.02, 0);

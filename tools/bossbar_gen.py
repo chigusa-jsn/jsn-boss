@@ -1211,6 +1211,9 @@ def pip_gear(bd, p):
 
 # ============================================================ 堕ちた戦乙女
 def fv_pal(stage):
+    if stage == 2:      # 第3形態「堕天の極み」：黒と金
+        return pal("#100810", "#5a2a48", "#040204", (255, 60, 90, 230), "#0a0206", "#2a0618",
+                   "#ffe8a0", "#ffd040", "#ff4060", "#8a0a2a", "#fff0c0", empty="#0c0408")
     if stage == 0:
         return pal("#4a4a58", "#e8e8f4", "#14141c", (220, 230, 255, 200), "#1a1e30", "#3a4468",
                    "#fff4c0", "#c8d8ff", "#e8eeff", "#8a9ad8", "#ffffff", empty="#12141c")
@@ -1627,7 +1630,7 @@ BOSSES = {
     "creeper_mother": (2, cm_pal, dict(emblem_fn=cm_emblem, orn_front=cm_front, plate_fn=cm_plate, ring_fn=cm_ring, pip_fn=pip_creeper)),
     "fenrir": (2, fe_pal, dict(emblem_fn=fe_emblem, orn_front=fe_front, pip_fn=pip_fang)),
     "iron_spider": (2, is_pal, dict(emblem_fn=is_emblem, orn_back=is_back, orn_front=is_front, plate_fn=is_plate, ring_fn=is_ring, pip_fn=pip_gear)),
-    "fallen_valkyrie": (2, fv_pal, dict(emblem_fn=fv_emblem, orn_back=fv_back, orn_front=fv_front, pip_fn=pip_feather)),
+    "fallen_valkyrie": (3, fv_pal, dict(emblem_fn=fv_emblem, orn_back=fv_back, orn_front=fv_front, pip_fn=pip_feather)),
     "yggdrasil_spirit": (2, sp_pal, dict(emblem_fn=sp_emblem, orn_back=sp_back, orn_mid=sp_mid, orn_front=sp_front, pip_fn=pip_halo)),
     "skeleton_twins": (3, st_pal, dict(emblem_fn=st_emblem, orn_front=st_front, pip_fn=pip_skull)),
     "minotaur": (2, mt_pal, dict(emblem_fn=mt_emblem, orn_front=mt_front, pip_fn=pip_horn)),

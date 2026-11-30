@@ -36,10 +36,11 @@ public final class BossBarRenderer {
     private static final Map<String, Integer> STAGES = new HashMap<>();
     static {
         for (String b : new String[]{"fire_knight", "ice_witch", "dark_mage", "blade_dragon", "white_fox", "wind_cat",
-                "thunder_lion", "rock_giant", "ender_sentinel", "creeper_mother", "fenrir", "iron_spider", "fallen_valkyrie", "yggdrasil_spirit", "kelpie", "night_bird"}) {
+                "thunder_lion", "rock_giant", "ender_sentinel", "creeper_mother", "fenrir", "iron_spider", "yggdrasil_spirit", "kelpie", "night_bird"}) {
             STAGES.put(b, 2);
         }
         STAGES.put("zombie_king", 3);
+        STAGES.put("fallen_valkyrie", 3);
         STAGES.put("skeleton_twins", 3);
         STAGES.put("minotaur", 2);
         STAGES.put("ascended_dragon", 3);
@@ -222,6 +223,7 @@ public final class BossBarRenderer {
         // 2体・3体で1本のバー（体力の合計）と、合体・分裂のあとのバー
         if (boss.equals("skeleton_twins")) return left >= 2 ? 2000.0F : 1000.0F;
         if (boss.equals("minotaur")) return 1200.0F;
+        if (boss.equals("fallen_valkyrie")) return 1000.0F;
         if (boss.equals("ascended_dragon")) return com.chigusa.jsnboss.dragon.AscendedDragon.MAX_HP / 3;
         long now = Util.getMillis();
         float[] c = MAX_CACHE.get(bar.getId());
