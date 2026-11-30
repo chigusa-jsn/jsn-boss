@@ -30,6 +30,7 @@ SETS = [
     ('labyrinth', 'minotaur', None, '迷宮', 'Labyrinth'),
     ('nightwing', 'night_bird', None, '夜翼', 'Nightwing'),
     ('five_dragon', 'ascended_dragon', None, '五元竜', 'Five-Element Dragon'),
+    ('venom', 'giant_frog', None, '毒沼', 'Venom Marsh'),
 ]
 
 # 効果の説明（I / II / III）
@@ -54,6 +55,7 @@ JA = {
     'labyrinth': lambda a, b: f'攻撃速度 +{a}%',
     'nightwing': lambda a, b: f'暗視・暗い場所と夜の攻撃 +{a}%',
     'five_dragon': lambda a, b: f'ボスへのダメージ +{a}%',
+    'venom': lambda a, b: f'毒が効かない・攻撃で相手に毒 {a}秒',
 }
 EN = {
     'crimson': lambda a, b: f'Attacks set targets on fire for {a}s; fire damage taken -{b}%',
@@ -76,6 +78,7 @@ EN = {
     'labyrinth': lambda a, b: f'Attack Speed +{a}%',
     'nightwing': lambda a, b: f'Night Vision; attacks in the dark or at night +{a}%',
     'five_dragon': lambda a, b: f'Damage to bosses +{a}%',
+    'venom': lambda a, b: f'Immune to poison; hits poison for {a}s',
 }
 VALS = {
     'crimson': [(2, 30), (3, 50), (4, 70)],
@@ -98,6 +101,7 @@ VALS = {
     'labyrinth': [(10, 0), (20, 0), (30, 0)],
     'nightwing': [(10, 0), (20, 0), (30, 0)],
     'five_dragon': [(10, 0), (20, 0), (30, 0)],
+    'venom': [(2, 0), (3, 0), (4, 0)],
 }
 ROMAN = ['I', 'II', 'III']
 

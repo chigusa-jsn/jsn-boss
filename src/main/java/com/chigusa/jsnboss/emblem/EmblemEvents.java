@@ -113,6 +113,8 @@ public final class EmblemEvents {
                     strikeVisual(victim);
                 }
             }
+            case "venom" -> victim.addEffect(new net.minecraft.world.effect.MobEffectInstance(
+                    net.minecraft.world.effect.MobEffects.POISON, (int) atk.pick(40, 60, 80), 0), attacker);
             case "twin_bone" -> {
                 if (melee && attacker.getRandom().nextFloat() < atk.pick(0.10, 0.15, 0.20)) {
                     event.setAmount(event.getAmount() * 2.0F);

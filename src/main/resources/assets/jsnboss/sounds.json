@@ -174,5 +174,13 @@
         "stream": true
       }
     ]
+  },
+  "music.giant_frog": {
+    "sounds": [
+      {
+        "name": "jsnboss:music/giant_frog",
+        "stream": true
+      }
+    ]
   }
 }

@@ -587,5 +587,17 @@
   "emblem.jsnboss.five_dragon.effect_2": "Damage to bosses +20%",
   "item.jsnboss.five_dragon_emblem_3": "Five-Element Dragon Emblem III",
   "emblem.jsnboss.five_dragon.effect_3": "Damage to bosses +30%",
-  "effect.jsnboss.inverted": "Inverted Controls"
+  "effect.jsnboss.inverted": "Inverted Controls",
+  "entity.jsnboss.giant_frog": "Venom Marsh Frog",
+  "item.jsnboss.giant_frog_spawn_egg": "Venom Marsh Frog Spawn Egg",
+  "item.jsnboss.music_disc_giant_frog": "Boss Music Disc",
+  "jukebox_song.jsnboss.giant_frog": "JSN Boss - Lord of the Venom Marsh",
+  "item.jsnboss.venom_core": "Venom Marsh Core",
+  "item.jsnboss.venom_shard": "Venom Marsh Shard",
+  "item.jsnboss.venom_emblem_1": "Venom Marsh Emblem I",
+  "emblem.jsnboss.venom.effect_1": "Immune to poison; hits poison for 2s",
+  "item.jsnboss.venom_emblem_2": "Venom Marsh Emblem II",
+  "emblem.jsnboss.venom.effect_2": "Immune to poison; hits poison for 3s",
+  "item.jsnboss.venom_emblem_3": "Venom Marsh Emblem III",
+  "emblem.jsnboss.venom.effect_3": "Immune to poison; hits poison for 4s"
 }

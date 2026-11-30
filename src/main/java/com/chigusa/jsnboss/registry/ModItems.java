@@ -58,6 +58,9 @@ public final class ModItems {
             ITEMS.register("minotaur_spawn_egg",
                     () -> new DeferredSpawnEggItem(ModEntities.MINOTAUR, 0x5A3A2A, 0xC86BFF, new Item.Properties()));
 
+    public static final DeferredItem<DeferredSpawnEggItem> GIANT_FROG_SPAWN_EGG =
+            ITEMS.register("giant_frog_spawn_egg",
+                    () -> new DeferredSpawnEggItem(ModEntities.GIANT_FROG, 0x4F7030, 0xC86BFF, new Item.Properties()));
     public static final DeferredItem<DeferredSpawnEggItem> NIGHT_BIRD_SPAWN_EGG =
             ITEMS.register("night_bird_spawn_egg",
                     () -> new DeferredSpawnEggItem(ModEntities.NIGHT_BIRD, 0x1C2234, 0x9FF0FF, new Item.Properties()));

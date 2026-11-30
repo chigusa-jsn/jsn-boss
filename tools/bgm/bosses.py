@@ -256,6 +256,19 @@ D6:2 E6:2 F6:2 A6:2 G6:4 F6:4  F6:4 D6:4 Bb5:8  G5:2 Bb5:2 D6:2 G6:2 F6:4 E6:4  
 G6:4 Bb6:4 Eb7:8  F7:4 Eb7:4 C7:8  D7:6 C7:2 Bb6:8  A6:8 C#7:8"""),
     ])
 
+SONGS['giant_frog'] = dict(name='毒沼のぬし', bpm=144,
+    chords={'Em': [40, 43, 47], 'C': [36, 40, 43], 'D': [38, 42, 45], 'B': [35, 39, 42], 'Am': [45, 48, 52], 'G': [43, 47, 50]},
+    arp=([0, 1, 2, 1], 1, 2),
+    sections=[
+        dict(id='intro', chords=['Em', 'C', 'Em', 'B'], drums='drive', bass='riff16', fill='snare', crash=False),
+        dict(id='A', chords=['Em', 'C', 'D', 'B', 'Em', 'C', 'Am', 'B'], drums='rock', bass='riff16', double=-12,
+             mel="""E5:2 r:2 E5:2 G5:2 B5:4 A5:4  G5:2 E5:2 C5:4 D5:4 E5:4  F#5:2 A5:2 D6:4 C6:4 A5:4  B5:12 r:4
+E6:2 D6:2 B5:2 G5:2 A5:4 B5:4  C6:2 B5:2 A5:2 G5:2 E5:8  A5:2 C6:2 E6:4 D6:4 C6:4  B5:8 D#6:8"""),
+        dict(id='B', chords=['C', 'D', 'Em', 'Em', 'Am', 'B', 'C', 'B'], drums='break', bass='pump', double=-12,
+             mel="""G6:6 F#6:2 E6:8  A6:6 G6:2 F#6:8  G6:4 B6:4 E7:8  E7:12 D7:2 B6:2
+C7:4 B6:4 A6:8  B6:4 A6:4 F#6:8  G6:2 A6:2 B6:2 C7:2 E7:8  D#7:8 B6:8"""),
+    ])
+
 def _add_reprise():
     """最後にテーマ(A)をもう一度、Bの勢いのまま重ねて盛り上げる"""
     for song in SONGS.values():

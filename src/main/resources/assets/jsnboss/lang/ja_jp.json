@@ -587,5 +587,17 @@
   "emblem.jsnboss.five_dragon.effect_2": "ボスへのダメージ +20%",
   "item.jsnboss.five_dragon_emblem_3": "五元竜の紋章 III",
   "emblem.jsnboss.five_dragon.effect_3": "ボスへのダメージ +30%",
-  "effect.jsnboss.inverted": "反転"
+  "effect.jsnboss.inverted": "反転",
+  "entity.jsnboss.giant_frog": "毒沼の大ガエル",
+  "item.jsnboss.giant_frog_spawn_egg": "毒沼の大ガエルのスポーンエッグ",
+  "item.jsnboss.music_disc_giant_frog": "ボス曲のレコード",
+  "jukebox_song.jsnboss.giant_frog": "JSN Boss - 毒沼のぬし",
+  "item.jsnboss.venom_core": "毒沼の核",
+  "item.jsnboss.venom_shard": "毒沼の欠片",
+  "item.jsnboss.venom_emblem_1": "毒沼の紋章 I",
+  "emblem.jsnboss.venom.effect_1": "毒が効かない・攻撃で相手に毒 2秒",
+  "item.jsnboss.venom_emblem_2": "毒沼の紋章 II",
+  "emblem.jsnboss.venom.effect_2": "毒が効かない・攻撃で相手に毒 3秒",
+  "item.jsnboss.venom_emblem_3": "毒沼の紋章 III",
+  "emblem.jsnboss.venom.effect_3": "毒が効かない・攻撃で相手に毒 4秒"
 }

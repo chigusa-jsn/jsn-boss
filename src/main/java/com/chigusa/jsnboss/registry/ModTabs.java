@@ -37,6 +37,7 @@ public final class ModTabs {
                 out.accept(ModItems.SKELETON_KNIGHT_SPAWN_EGG.get());
                 out.accept(ModItems.MINOTAUR_SPAWN_EGG.get());
                 out.accept(ModItems.NIGHT_BIRD_SPAWN_EGG.get());
+                out.accept(ModItems.GIANT_FROG_SPAWN_EGG.get());
                 out.accept(ModItems.END_ALTAR.get());
                 for (var d : ModDiscs.DISCS.values()) out.accept(d.get());
             })

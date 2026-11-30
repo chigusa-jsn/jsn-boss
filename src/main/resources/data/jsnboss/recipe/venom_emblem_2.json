@@ -1,0 +1,34 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "equipment",
+  "ingredients": [
+    {
+      "item": "jsnboss:venom_emblem_1"
+    },
+    {
+      "item": "jsnboss:venom_core"
+    },
+    {
+      "item": "jsnboss:venom_shard"
+    },
+    {
+      "item": "jsnboss:venom_shard"
+    },
+    {
+      "item": "jsnboss:venom_shard"
+    },
+    {
+      "item": "jsnboss:venom_shard"
+    },
+    {
+      "item": "jsnboss:venom_shard"
+    },
+    {
+      "item": "jsnboss:venom_shard"
+    }
+  ],
+  "result": {
+    "id": "jsnboss:venom_emblem_2",
+    "count": 1
+  }
+}

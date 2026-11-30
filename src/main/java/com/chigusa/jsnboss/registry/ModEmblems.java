@@ -41,7 +41,8 @@ public final class ModEmblems {
             new EmblemSet("twin_bone", "skeleton_knight", null, "双骨", "Twin Bone"),
             new EmblemSet("labyrinth", "minotaur", null, "迷宮", "Labyrinth"),
             new EmblemSet("nightwing", "night_bird", null, "夜翼", "Nightwing"),
-            new EmblemSet("five_dragon", "ascended_dragon", null, "五元竜", "Five-Element Dragon"));
+            new EmblemSet("five_dragon", "ascended_dragon", null, "五元竜", "Five-Element Dragon"),
+            new EmblemSet("venom", "giant_frog", null, "毒沼", "Venom Marsh"));
 
     public static final Map<String, DeferredItem<Item>> CORES = new LinkedHashMap<>();
     public static final Map<String, DeferredItem<Item>> SHARDS = new LinkedHashMap<>();

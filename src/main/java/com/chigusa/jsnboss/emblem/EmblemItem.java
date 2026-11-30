@@ -73,6 +73,9 @@ public class EmblemItem extends Item implements ICurioItem {
         if (e.level().isClientSide) return;
         switch (key) {
             case "frostbloom" -> e.setTicksFrozen(0);
+            case "venom" -> {
+                if (e.hasEffect(MobEffects.POISON)) e.removeEffect(MobEffects.POISON);
+            }
             case "nightwing" -> {
                 MobEffectInstance nv = e.getEffect(MobEffects.NIGHT_VISION);
                 if (nv == null || (!nv.isInfiniteDuration() && nv.getDuration() < 220))

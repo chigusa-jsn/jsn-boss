@@ -1435,6 +1435,54 @@ def pip_bubble(bd, p):
     bd.ellipse([12, 12, 22, 22], fill=(255, 255, 255, 220))
 
 
+# ============================================================ 毒沼の大ガエル
+def gf_pal(stage):
+    if stage == 0:
+        return pal("#24361a", "#6f9442", "#0a1206", (170, 230, 90, 190), "#0c1408", "#2a4418",
+                   "#f0f8d8", "#c86bff", "#a8e060", "#4f7030", "#f4ffe0", empty="#0c1208")
+    return pal("#2a1a36", "#9a6ac8", "#0c0612", (200, 120, 255, 220), "#10081a", "#3a1a58",
+               "#f8e8ff", "#a8ff5a", "#d08aff", "#6a2a9a", "#fff4ff", empty="#120a18")
+
+
+def gf_emblem(c, p, stage):
+    cx, cy, _ = EMB
+    # 正面向きのカエルの顔：平たい頭、上に飛び出た2つの目、大きな口
+    head = [(cx - 9, cy + 1), (cx - 8, cy - 3), (cx - 4, cy - 5), (cx + 4, cy - 5), (cx + 8, cy - 3), (cx + 9, cy + 1),
+            (cx + 7, cy + 6), (cx, cy + 8), (cx - 7, cy + 6)]
+    c.grad_poly(head, mix(p["light"], (255, 255, 255, 255), 0.15), p["dark"])
+    c.poly(head, None, outline=p["edge"], width=0.4)
+    c.line([(cx - 7, cy + 2.5), (cx - 3, cy + 4.2), (cx + 3, cy + 4.2), (cx + 7, cy + 2.5)], p["edge"], 0.6)   # 口
+    eye = (255, 200, 56, 255) if stage == 0 else (255, 80, 60, 255)
+    for sg in (-1, 1):
+        ex = cx + sg * 4.8
+        c.circle(ex, cy - 5.5, 3.2, fill=p["dark"], outline=p["edge"], width=0.4)
+        c.glow(lambda d, col, ex=ex: d.ellipse([(ex - 2.2) * S, (cy - 7.6) * S, (ex + 2.2) * S, (cy - 3.4) * S], fill=col), eye, blur=0.6)
+        c.circle(ex, cy - 5.5, 2.1, fill=eye)
+        c.line([(ex - 1.6, cy - 5.5), (ex + 1.6, cy - 5.5)], (16, 10, 4, 255), 0.7)               # 横長の瞳
+    for (x, y) in ((cx - 4, cy + 0.5), (cx + 3.5, cy - 1), (cx + 0.5, cy - 2.5)):                    # 毒のいぼ
+        c.circle(x, y, 0.8, fill=p["accent"])
+
+
+def gf_front(c, p, stage):
+    rnd = random.Random(31)
+    # 沼の泡と、毒のしずく
+    for _ in range(8 + stage * 5):
+        x = rnd.uniform(40, 235); y = rnd.choice([rnd.uniform(3.5, 7), rnd.uniform(26.5, 30)])
+        if 80 < x < 190 and y < 8:
+            continue
+        r = rnd.uniform(0.8, 1.8)
+        c.circle(x, y, r, fill=mix(p["fill_hi"], (0, 0, 0, 0), 0.6), outline=p["edge"], width=0.3)
+        c.circle(x - r * 0.3, y - r * 0.3, r * 0.25, fill=(255, 255, 255, 200))
+    for (x, y) in ((210, 5), (52, 28)):          # 葉っぱ（ハスの葉）
+        c.circle(x, y, 3.2, fill=(80, 120, 50, 255), outline=p["edge"], width=0.4)
+        c.poly([(x, y), (x + 3.4, y - 1), (x + 3.4, y + 1)], (0, 0, 0, 0))
+
+
+def pip_drop(bd, p):
+    pip_orb(bd, p)
+    bd.polygon([(17, 10), (21, 17), (17, 21), (13, 17)], fill=(255, 255, 255, 200))
+
+
 # ============================================================ 骸骨の双子
 def st_pal(stage):
     if stage == 2:      # 骨騎士の2本目：魂の火が赤くなる
@@ -1636,6 +1684,7 @@ BOSSES = {
     "minotaur": (2, mt_pal, dict(emblem_fn=mt_emblem, orn_front=mt_front, pip_fn=pip_horn)),
     "night_bird": (2, nb_pal, dict(emblem_fn=nb_emblem, orn_front=nb_front, pip_fn=pip_moon)),
     "ascended_dragon": (3, ad_pal, dict(emblem_fn=ad_emblem, orn_front=ad_front, pip_fn=pip_dragon)),
+    "giant_frog": (2, gf_pal, dict(emblem_fn=gf_emblem, orn_front=gf_front, pip_fn=pip_drop)),
     "kelpie": (2, kp_pal, dict(emblem_fn=kp_emblem, orn_front=kp_front, pip_fn=pip_bubble)),
     "yggdrasil": (3, yg_pal, dict(emblem_fn=yg_emblem, orn_back=yg_back, orn_front=yg_front, plate_fn=yg_plate, ring_fn=yg_ring, pip_fn=pip_seed)),
 }

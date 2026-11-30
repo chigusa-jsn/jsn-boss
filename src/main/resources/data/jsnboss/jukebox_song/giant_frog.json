@@ -1,0 +1,8 @@
+{
+  "sound_event": "jsnboss:music.giant_frog",
+  "description": {
+    "translate": "jukebox_song.jsnboss.giant_frog"
+  },
+  "length_in_seconds": 46.7,
+  "comparator_output": 7
+}

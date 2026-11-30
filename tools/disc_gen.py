@@ -29,6 +29,7 @@ SONGS = [
     ("skeleton_twins", "双骨の円舞曲", "Waltz of the Twin Bones", "#2E2A36", "#D4E0E8", "skeleton_knight"),
     ("night_bird", "明けない夜の翼", "Wings of the Endless Night", "#1C2234", "#9FF0FF", "night_bird"),
     ("ascended_dragon", "五元の終焉", "Five Elements of the End", "#C45CFF", "#FFE58A", None),
+    ("giant_frog", "毒沼のぬし", "Lord of the Venom Marsh", "#4F7030", "#C86BFF", "giant_frog"),
     ("minotaur", "迷宮の三面王", "Three-Faced King of the Labyrinth", "#A8784A", "#C86BFF", "minotaur"),
 ]
 

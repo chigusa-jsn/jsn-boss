@@ -324,5 +324,10 @@ public final class ModEntities {
             ENTITY_TYPES.register("night_bird", () -> EntityType.Builder.<com.chigusa.jsnboss.entity.NightBirdEntity>of(com.chigusa.jsnboss.entity.NightBirdEntity::new, MobCategory.MONSTER)
                     .sized(4.0F, 2.0F).clientTrackingRange(12).build("night_bird"));
 
+    // ---- 毒沼の大ガエル
+    public static final DeferredHolder<EntityType<?>, EntityType<com.chigusa.jsnboss.entity.GiantFrogEntity>> GIANT_FROG =
+            ENTITY_TYPES.register("giant_frog", () -> EntityType.Builder.<com.chigusa.jsnboss.entity.GiantFrogEntity>of(com.chigusa.jsnboss.entity.GiantFrogEntity::new, MobCategory.MONSTER)
+                    .sized(3.0F, 2.4F).clientTrackingRange(10).build("giant_frog"));
+
     private ModEntities() {}
 }
