@@ -202,7 +202,12 @@ class Model:
         os.makedirs(f"{ASSETS}/textures/entity", exist_ok=True)
         os.makedirs(f"{ASSETS}/geo/entity", exist_ok=True)
         Image.fromarray(self.tex).save(f"{ASSETS}/textures/entity/{self.name}.png")
-        Image.fromarray(self.glow).save(f"{ASSETS}/textures/entity/{self.name}_glowmask.png")
+        # 光る所がないモブは _glowmask を作らない（空の _glowmask はゲームが落ちる原因になる）
+        gp = f"{ASSETS}/textures/entity/{self.name}_glowmask.png"
+        if self.glow[..., 3].any():
+            Image.fromarray(self.glow).save(gp)
+        elif os.path.exists(gp):
+            os.remove(gp)
 
         def num(v):
             return int(v) if float(v).is_integer() else v
