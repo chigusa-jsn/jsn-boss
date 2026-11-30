@@ -73,6 +73,7 @@ public class NightBirdEntity extends AbstractBoss {
     private int globalCooldown = 60;
     private final Map<Attack, Integer> cooldowns = new EnumMap<>(Attack.class);
     private double orbitAngle;
+    private Vec3 home;
     private Vec3 diveFrom = Vec3.ZERO, diveTo = Vec3.ZERO;
     private boolean hitDive;
     private UUID grabbed;
@@ -115,17 +116,22 @@ public class NightBirdEntity extends AbstractBoss {
         return pos.getY();
     }
 
-    /** 相手の上空を大きく回る */
+    /** 相手の上空を大きく回る。相手がいないときは、最初にいた場所の上空を回る（どこまでも上がっていかない） */
     private void orbit(LivingEntity target, double radius, double height) {
-        Vec3 center = target != null ? target.position() : position();
+        if (home == null) home = position();
+        Vec3 center = target != null ? target.position() : home;
         orbitAngle += 0.025;
         Vec3 want = center.add(Math.cos(orbitAngle) * radius, 0, Math.sin(orbitAngle) * radius);
-        double floor = floorBelow(want.x, getY(), want.z);
-        double y = Math.max(center.y, floor) + height;
+        double ground = floorBelow(want.x, center.y + height, want.z);
+        double y = Math.max(center.y, ground) + height;
+        y = Math.min(y, center.y + height + 6);                 // 高くなりすぎない
         flyTo(new Vec3(want.x, y, want.z), 0.45);
     }
 
     private void flyTo(Vec3 want, double speed) {
+        LivingEntity t = getTarget();
+        double base = t != null ? t.getY() : (home != null ? home.y : getY());
+        if (want.y > base + 22) want = new Vec3(want.x, base + 22, want.z);
         Vec3 d = want.subtract(position());
         Vec3 v = getDeltaMovement().scale(0.8);
         if (d.length() > 0.3) v = v.add(d.normalize().scale(Math.min(speed, d.length()) * 0.2));
@@ -346,6 +352,18 @@ public class NightBirdEntity extends AbstractBoss {
 
     private int countMinions() {
         return level().getEntitiesOfClass(Phantom.class, getBoundingBox().inflate(48), p -> p.getTags().contains(MINION_TAG)).size();
+    }
+
+    @Override
+    public void addAdditionalSaveData(net.minecraft.nbt.CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        if (home != null) { tag.putDouble("HomeX", home.x); tag.putDouble("HomeY", home.y); tag.putDouble("HomeZ", home.z); }
+    }
+
+    @Override
+    public void readAdditionalSaveData(net.minecraft.nbt.CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        if (tag.contains("HomeY")) home = new Vec3(tag.getDouble("HomeX"), tag.getDouble("HomeY"), tag.getDouble("HomeZ"));
     }
 
     @Override
