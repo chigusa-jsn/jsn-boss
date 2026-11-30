@@ -76,6 +76,8 @@ public class SkeletonTwinEntity extends AbstractBoss {
     private final boolean sword;
     private final String A;
     private UUID partnerId;
+    /** 相方がもう倒れた（自分が倒れたら、相方の魂を呼んで合体する） */
+    private boolean partnerDown;
     private boolean spawnedPartner;
 
     private Attack attack = Attack.NONE;
@@ -155,7 +157,7 @@ public class SkeletonTwinEntity extends AbstractBoss {
     }
 
     @Override
-    protected int bossBarsLeft() { return 1; }
+    protected int bossBarsLeft() { return 2; }
 
     @Override
     protected void updateBossBar() {
@@ -429,13 +431,29 @@ public class SkeletonTwinEntity extends AbstractBoss {
     // ============================================================ 合体
     @Override
     public void die(DamageSource source) {
+        // 2体とも倒れたら合体：最後の1体は倒れる代わりに、相方の魂を呼んで骨騎士になる
+        if (!level().isClientSide && partnerDown && partner() == null && attack != Attack.MERGE
+                && !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+            this.setHealth(1.0F);
+            beginMerge(mergeFrom);
+            return;
+        }
         super.die(source);
         this.attack = Attack.NONE;
         if (!level().isClientSide) {
             playSound(SoundEvents.SKELETON_DEATH, 2.0F, 0.6F);
             SkeletonTwinEntity p = partner();
-            if (p != null && p.attack != Attack.MERGE) p.beginMerge(this.position());
+            if (p != null) p.onPartnerDown(this.position());
         }
+    }
+
+    /** 相方が倒れた：その場所を覚えておく（合体はまだ。自分も倒れたときに合体する） */
+    private void onPartnerDown(Vec3 at) {
+        this.partnerDown = true;
+        this.mergeFrom = at;
+        playSound(SoundEvents.SOUL_ESCAPE.value(), 2.0F, 0.6F);
+        if (level() instanceof ServerLevel sl)
+            sl.sendParticles(ParticleTypes.SOUL, at.x, at.y + 1, at.z, 20, 0.5, 0.8, 0.5, 0.02);
     }
 
     private void beginMerge(Vec3 from) {
@@ -479,6 +497,8 @@ public class SkeletonTwinEntity extends AbstractBoss {
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         if (partnerId != null) tag.putUUID("Partner", partnerId);
+        tag.putBoolean("PartnerDown", partnerDown);
+        tag.putDouble("MergeX", mergeFrom.x); tag.putDouble("MergeY", mergeFrom.y); tag.putDouble("MergeZ", mergeFrom.z);
         tag.putBoolean("SpawnedPartner", spawnedPartner);
     }
 
@@ -486,6 +506,8 @@ public class SkeletonTwinEntity extends AbstractBoss {
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         if (tag.hasUUID("Partner")) partnerId = tag.getUUID("Partner");
+        partnerDown = tag.getBoolean("PartnerDown");
+        if (tag.contains("MergeX")) mergeFrom = new Vec3(tag.getDouble("MergeX"), tag.getDouble("MergeY"), tag.getDouble("MergeZ"));
         spawnedPartner = tag.getBoolean("SpawnedPartner");
         this.bossEvent.setName(Component.translatable("entity.jsnboss.skeleton_twins"));
     }

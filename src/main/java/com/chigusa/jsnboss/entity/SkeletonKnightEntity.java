@@ -82,7 +82,7 @@ public class SkeletonKnightEntity extends AbstractBoss {
 
     public static AttributeSupplier.Builder createAttributes() {
         return Monster.createMonsterAttributes()
-                .add(Attributes.MAX_HEALTH, 1500.0)
+                .add(Attributes.MAX_HEALTH, 2000.0)
                 .add(Attributes.ARMOR, 8.0)
                 .add(Attributes.ATTACK_DAMAGE, 12.0)
                 .add(Attributes.MOVEMENT_SPEED, 0.32)
@@ -103,10 +103,14 @@ public class SkeletonKnightEntity extends AbstractBoss {
 
     // ---- ボスバー：双子のバーの次の1本（これが最後）
     @Override
-    protected float bossBarProgress() { return Mth.clamp(getHealth() / getMaxHealth(), 0, 1); }
+    protected float bossBarProgress() {
+        // 1000 + 1000 の2本
+        float half = getMaxHealth() * 0.5F, hp = getHealth();
+        return Mth.clamp(hp > half ? (hp - half) / half : hp / half, 0, 1);
+    }
 
     @Override
-    protected int bossBarsLeft() { return 0; }
+    protected int bossBarsLeft() { return getHealth() > getMaxHealth() * 0.5F ? 1 : 0; }
 
     @Override
     protected boolean isInvulnerableNow() { return attack == Attack.RISE; }

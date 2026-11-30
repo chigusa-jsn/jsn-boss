@@ -1434,6 +1434,9 @@ def pip_bubble(bd, p):
 
 # ============================================================ 骸骨の双子
 def st_pal(stage):
+    if stage == 2:      # 骨騎士の2本目：魂の火が赤くなる
+        return pal("#2a1a22", "#d8b8c8", "#0c0608", (255, 90, 120, 210), "#12080a", "#401a26",
+                   "#fff0f4", "#c9a227", "#ff8aa8", "#8a2a40", "#fff4f6", empty="#140a0c")
     if stage == 0:
         return pal("#2a2232", "#8a7aa0", "#08060c", (200, 120, 255, 170), "#0c0812", "#2a1a38",
                    "#f0e8ff", "#c9a227", "#b08ae8", "#5a3a8a", "#f4ecff", empty="#0e0a14")
@@ -1626,7 +1629,7 @@ BOSSES = {
     "iron_spider": (2, is_pal, dict(emblem_fn=is_emblem, orn_back=is_back, orn_front=is_front, plate_fn=is_plate, ring_fn=is_ring, pip_fn=pip_gear)),
     "fallen_valkyrie": (2, fv_pal, dict(emblem_fn=fv_emblem, orn_back=fv_back, orn_front=fv_front, pip_fn=pip_feather)),
     "yggdrasil_spirit": (2, sp_pal, dict(emblem_fn=sp_emblem, orn_back=sp_back, orn_mid=sp_mid, orn_front=sp_front, pip_fn=pip_halo)),
-    "skeleton_twins": (2, st_pal, dict(emblem_fn=st_emblem, orn_front=st_front, pip_fn=pip_skull)),
+    "skeleton_twins": (3, st_pal, dict(emblem_fn=st_emblem, orn_front=st_front, pip_fn=pip_skull)),
     "minotaur": (2, mt_pal, dict(emblem_fn=mt_emblem, orn_front=mt_front, pip_fn=pip_horn)),
     "night_bird": (2, nb_pal, dict(emblem_fn=nb_emblem, orn_front=nb_front, pip_fn=pip_moon)),
     "ascended_dragon": (3, ad_pal, dict(emblem_fn=ad_emblem, orn_front=ad_front, pip_fn=pip_dragon)),
