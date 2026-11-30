@@ -55,7 +55,8 @@ public class AscendedDragonRenderer extends EnderDragonRenderer {
                 PartPose.offsetAndRotation(5, -7, -4, 0.5F, 0.3F, 0));
         h.addOrReplaceChild("horn_r", CubeListBuilder.create().texOffs(52, 32).addBox(-1, -1, -8, 2, 2, 8),
                 PartPose.offsetAndRotation(-5, -7, -4, 0.5F, -0.3F, 0));
-        root.addOrReplaceChild("neck", CubeListBuilder.create().texOffs(64, 0).addBox(-5, -5, -5, 10, 10, 10), PartPose.ZERO);
+        // 首の1節：長さ1ブロック（+Z 方向）。節ごとに向きと長さを合わせて、すき間なくつなげる
+        root.addOrReplaceChild("neck", CubeListBuilder.create().texOffs(64, 0).addBox(-5, -5, 0, 10, 10, 16), PartPose.ZERO);
         return LayerDefinition.create(mesh, 128, 64);
     }
 
@@ -81,15 +82,27 @@ public class AscendedDragonRenderer extends EnderDragonRenderer {
             Vec3 hp = AscendedDragon.headPos(d, i, partial).add(0, Math.sin(time * 0.08 + i) * 0.3, 0);
             double s = (i == 1 || i == 3) ? -1 : 1;
             Vec3 shoulder = body.add(side.scale(s * (i <= 2 ? 1.5 : 2.5))).add(fwd.scale(1.5)).add(0, 1.0, 0);
-            // 首：肩から頭まで5つの節
-            for (int k = 1; k <= 5; k++) {
-                double f = k / 6.0;
-                Vec3 at = shoulder.lerp(hp, f).add(0, Math.sin(f * Math.PI) * 1.2, 0).subtract(me);
+            // 首：肩から頭までをなめらかな曲線にして、8つの節をすき間なくつなぐ
+            int seg = 8;
+            Vec3[] pts = new Vec3[seg + 1];
+            for (int k = 0; k <= seg; k++) {
+                double f = k / (double) seg;
+                pts[k] = shoulder.lerp(hp, f).add(0, Math.sin(f * Math.PI) * 1.2, 0);
+            }
+            for (int k = 0; k < seg; k++) {
+                Vec3 a = pts[k], b = pts[k + 1];
+                Vec3 dv = b.subtract(a);
+                double len = dv.length();
+                if (len < 1e-3) continue;
+                Vec3 at = a.subtract(me);
+                float yawN = (float) Math.atan2(dv.x, dv.z);
+                float pitchN = (float) -Math.asin(Mth.clamp(dv.y / len, -1, 1));
+                float sc = (float) (1.2 - (k / (double) seg) * 0.35);
                 pose.pushPose();
                 pose.translate(at.x, at.y, at.z);
-                pose.mulPose(Axis.YP.rotation(facing));
-                float sc = (float) (1.15 - f * 0.25);
-                pose.scale(sc, sc, sc);
+                pose.mulPose(Axis.YP.rotation(yawN));
+                pose.mulPose(Axis.XP.rotation(pitchN));
+                pose.scale(sc, sc, (float) (len * 1.2));     // 少し重ねてつなぎ目を消す
                 neck.render(pose, buffers.getBuffer(RenderType.entityCutoutNoCull(TEX)), light, hurt, TINT[i]);
                 pose.popPose();
             }
