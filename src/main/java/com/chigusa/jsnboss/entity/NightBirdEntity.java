@@ -53,6 +53,7 @@ public class NightBirdEntity extends AbstractBoss {
         NONE(0, 0, null),
         DIVE(56, 90, "dive"),
         GRAB(84, 260, "grab"),
+        BOMB_RUN(70, 160, "bomb_run"),
         SWARM(40, 320, "swarm"),
         FEATHER_RAIN(50, 120, "feather_rain"),
         STUNNED(50, 0, "stunned"),
@@ -75,7 +76,7 @@ public class NightBirdEntity extends AbstractBoss {
     private final Map<Attack, Integer> cooldowns = new EnumMap<>(Attack.class);
     private double orbitAngle;
     private Vec3 home;
-    private Vec3 diveFrom = Vec3.ZERO, diveTo = Vec3.ZERO;
+    private Vec3 diveFrom = Vec3.ZERO, diveTo = Vec3.ZERO, runDir = Vec3.ZERO;
     private boolean hitDive;
     private UUID grabbed;
     private float damageWhileCarrying;
@@ -134,7 +135,7 @@ public class NightBirdEntity extends AbstractBoss {
     private void orbit(LivingEntity target, double radius, double height) {
         if (home == null) home = position();
         Vec3 center = target != null ? target.position() : home;
-        orbitAngle += 0.025;
+        orbitAngle += isPhase2() ? 0.034 : 0.025;
         Vec3 want = center.add(Math.cos(orbitAngle) * radius, 0, Math.sin(orbitAngle) * radius);
         double ground = floorBelow(want.x, center.y + height, want.z);
         double y = Math.max(center.y, ground) + height;
@@ -148,6 +149,7 @@ public class NightBirdEntity extends AbstractBoss {
         if (want.y > base + 22) want = new Vec3(want.x, base + 22, want.z);
         Vec3 d = want.subtract(position());
         Vec3 v = getDeltaMovement().scale(0.8);
+        if (isPhase2()) speed *= 1.3;                           // 第2形態は少し速い
         if (d.length() > 0.3) v = v.add(d.normalize().scale(Math.min(speed, d.length()) * 0.2));
         setDeltaMovement(v);
         faceMotion();
@@ -187,6 +189,7 @@ public class NightBirdEntity extends AbstractBoss {
         add(pool, Attack.DIVE, 4);
         add(pool, Attack.FEATHER_RAIN, 3);
         add(pool, Attack.GRAB, 2);
+        add(pool, Attack.BOMB_RUN, 3);
         if (countMinions() < 3) add(pool, Attack.SWARM, 1);
         if (!pool.isEmpty()) startAttack(pool.get(random.nextInt(pool.size())));
     }
@@ -235,7 +238,7 @@ public class NightBirdEntity extends AbstractBoss {
                 }
                 if (t > 20 && t <= 42) {
                     Vec3 d = diveTo.subtract(position());
-                    if (d.length() > 1.0) setDeltaMovement(d.normalize().scale(1.6));
+                    if (d.length() > 1.0) setDeltaMovement(d.normalize().scale(isPhase2() ? 2.0 : 1.6));
                     else setDeltaMovement(getDeltaMovement().scale(0.5).add(0, 0.2, 0));
                     faceMotion();
                     if (!hitDive) {
@@ -293,6 +296,26 @@ public class NightBirdEntity extends AbstractBoss {
                     }
                 }
                 if (t > 34 && grabbed == null) flyTo(position().add(0, 2, 0), 0.4);
+            }
+            case BOMB_RUN -> {                      // 爆撃：相手の上をまっすぐ横切りながら、真下に爆弾を落とす
+                if (t <= 16 && target != null) {
+                    Vec3 away = position().subtract(target.position()).multiply(1, 0, 1);
+                    away = away.lengthSqr() < 1e-3 ? new Vec3(1, 0, 0) : away.normalize();
+                    flyTo(target.position().add(away.scale(14)).add(0, 9, 0), 0.6);
+                    runDir = away.scale(-1);
+                    if (t == 8) playSound(SoundEvents.PHANTOM_SWOOP, 3.0F, 0.9F);
+                }
+                if (t > 16 && t <= 62) {
+                    setDeltaMovement(runDir.x * (isPhase2() ? 1.0 : 0.8), (target != null ? (target.getY() + 9 - getY()) * 0.1 : 0), runDir.z * (isPhase2() ? 1.0 : 0.8));
+                    faceMotion();
+                    if (t % (isPhase2() ? 3 : 5) == 0) {
+                        Vec3 from = position().add(0, -0.5, 0);
+                        double ground = floorBelow(getX(), getY(), getZ());
+                        BoulderEntity.throwTnt(this, from, new Vec3(getX() + runDir.x * 1.5, ground, getZ() + runDir.z * 1.5), dmg(12, 14));
+                        playSound(SoundEvents.TNT_PRIMED, 1.5F, 1.2F);
+                    }
+                }
+                if (t > 62) flyTo(position().add(runDir.scale(4)).add(0, 2, 0), 0.4);
             }
             case SWARM -> {                         // 夜鳥の群れ：小さな夜鳥（ファントム）を呼ぶ
                 if (target != null) orbit(target, 12, 10);
