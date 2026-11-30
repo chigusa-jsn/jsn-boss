@@ -109,9 +109,6 @@ public class KelpieEntity extends AbstractBoss {
     public boolean canStandOnFluid(FluidState fluid) { return fluid.is(FluidTags.WATER); }
 
     @Override
-    public boolean canBreatheUnderwater() { return true; }
-
-    @Override
     public boolean isPushedByFluid() { return false; }
 
     @Override
@@ -121,6 +118,7 @@ public class KelpieEntity extends AbstractBoss {
     @Override
     protected void bossAiStep() {
         LivingEntity target = this.getTarget();
+        this.setAirSupply(this.getMaxAirSupply());   // 水の馬なのでおぼれない
         tickPillars();
 
         if (attack != Attack.NONE) {
