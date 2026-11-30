@@ -43,8 +43,8 @@ import java.util.Map;
 /**
  * ユグドラシル（高精細モデル）。一歩も動かない巨大な世界樹。とても硬く、遠くまで攻撃が届く。
  * 周りに浮かぶ黄金の実（GoldenFruitEntity）が毎秒 HP を回復するので、まず実を壊すのが攻略のコツ。
- * 第2形態（HP1500以下）「怒れる世界樹」：葉が紅葉し、光が赤橙に。実が2つ生え直し、大地の脈動を使う。
- * 第3形態「神樹」：第2形態で倒されると一度だけ復活する（最大HP1500で満タン）。白金と桃色の花が咲き乱れ、
+ * 第2形態（HP4500以下）「怒れる世界樹」：葉が紅葉し、光が赤橙に。実が2つ生え直し、大地の脈動を使う。
+ * 第3形態「神樹」：第2形態で倒されると一度だけ復活する（最大HP4500で満タン）。白金と桃色の花が咲き乱れ、
  * 光の花びらの嵐・天の光柱・浄化の波・開花（実が生え直す）を使う。/kill では復活しない。
  */
 public class YggdrasilEntity extends AbstractBoss {
@@ -72,7 +72,8 @@ public class YggdrasilEntity extends AbstractBoss {
         PETAL_STORM(44, 120, "petal_storm"),
         LIGHT_PILLARS(40, 140, "invoke"),
         PURIFY(44, 180, "pulse"),
-        BLOOM(36, 600, "summon");
+        BLOOM(36, 600, "summon"),
+        GRAND_MAGIC(GrandMagic.LENGTH, 0, "invoke");
 
         public final int length, cooldown;
         public final String anim;
@@ -154,7 +155,7 @@ public class YggdrasilEntity extends AbstractBoss {
 
     public static AttributeSupplier.Builder createAttributes() {
         return Monster.createMonsterAttributes()
-                .add(Attributes.MAX_HEALTH, 3000.0)
+                .add(Attributes.MAX_HEALTH, 9000.0)
                 .add(Attributes.ARMOR, 16.0)
                 .add(Attributes.ARMOR_TOUGHNESS, 6.0)
                 .add(Attributes.ATTACK_DAMAGE, 20.0)
@@ -206,6 +207,8 @@ public class YggdrasilEntity extends AbstractBoss {
     @Override
     protected void bossAiStep() {
         this.setDeltaMovement(0, this.getDeltaMovement().y, 0);    // 一歩も動かない
+        if (level() instanceof ServerLevel gsl) grandMagic.tickStrikes(gsl, this, 14.0F, magicStyle());
+        if (attack != Attack.GRAND_MAGIC && attack != Attack.REBIRTH && attack != Attack.PHASE_CHANGE) grandTimer++;
         growTowardTarget();
         if (fruitsToSpawn > 0) {
             for (int i = 0; i < fruitsToSpawn; i++) GoldenFruitEntity.spawn(this, Math.PI * 2 * i / fruitsToSpawn + random.nextDouble() * 0.3);
@@ -224,6 +227,11 @@ public class YggdrasilEntity extends AbstractBoss {
         cooldowns.replaceAll((k, v) -> Math.max(0, v - 1));
         if (target == null || !target.isAlive()) return;
         face(target, 2);                                           // ゆっくり向きを変える
+        if (grandTimer >= GRAND_EVERY) {                           // 大魔法：約45秒ごと
+            grandTimer = 0;
+            startAttack(Attack.GRAND_MAGIC);
+            return;
+        }
         if (globalCooldown <= 0) {
             Attack next = chooseAttack(target);
             if (next != null) startAttack(next);
@@ -272,6 +280,19 @@ public class YggdrasilEntity extends AbstractBoss {
         this.attack = a;
         this.attackTick = 0;
         this.triggerAnim("main", a.name());
+        if (a == Attack.GRAND_MAGIC && level() instanceof ServerLevel gsl) {
+            grandMagic.begin(gsl, position(), magicStyle());
+            playSound(SoundEvents.EVOKER_PREPARE_SUMMON, 3.0F, 0.5F);
+        }
+    }
+
+    // ---- 大魔法（全形態）
+    private static final int GRAND_EVERY = 900;
+    private final GrandMagic grandMagic = new GrandMagic();
+    private int grandTimer = 300;
+
+    private GrandMagic.Style magicStyle() {
+        return isPhase3() ? GrandMagic.DIVINE : isPhase2() ? GrandMagic.AUTUMN : GrandMagic.NATURE;
     }
 
     private void endAttack() {
@@ -297,6 +318,12 @@ public class YggdrasilEntity extends AbstractBoss {
     private void tickAttack(LivingEntity target) {
         int t = ++this.attackTick;
         switch (attack) {
+            case GRAND_MAGIC -> {                   // 大魔法  20秒。市松模様のマスへ、落ちる魔法と噴き出す魔法が代わるがわる
+                if (level() instanceof ServerLevel gsl) {
+                    grandMagic.tick(gsl, this, t, magicStyle(), 3.0 * sk());
+                    if (t % 6 == 0) gsl.sendParticles(new DustParticleOptions(GOLD, 2.0F), getX(), getY() + 8 * sk(), getZ(), 8, 2.5, 1.5, 2.5, 0);
+                }
+            }
             case SLAM -> {                          // 枝の叩きつけ  0.9 秒に前方を叩く
                 if (t < 12) face(target, 6);
                 if (t == 18) {

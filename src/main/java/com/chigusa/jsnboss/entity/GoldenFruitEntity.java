@@ -17,7 +17,7 @@ import net.minecraft.world.phys.Vec3;
  * HP 30。叩けば壊せる。描画は GoldenFruitRenderer（光る金のリンゴ）。
  */
 public class GoldenFruitEntity extends Mob {
-    public static final float HEAL_PER_SECOND = 4.0F;
+    public static final float HEAL_PER_SECOND = 12.0F;
     private YggdrasilEntity owner;
     private double angle;
 

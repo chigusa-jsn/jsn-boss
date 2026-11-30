@@ -62,7 +62,7 @@ import java.util.UUID;
  *   属性は毎回ランダム。攻撃が当たった床はその属性の床（マグマ・氷・帯電・ひび割れ・闇の霧・花）に変わる。
  *   白く光る聖域の中は床も変わらず、攻撃も来ない。
  * 大詠唱（バーが半分になったとき・第5形態になった直後）：結界で無敵になり、妖精を4体呼ぶ。
- *   20秒以内に妖精を全部倒すと結界が割れてスタン。間に合わないと周りのスタミナとマナを吸って750回復し、
+ *   20秒以内に妖精を全部倒すと結界が割れてスタン。間に合わないと周りのスタミナとマナを吸って2250回復し、
  *   またバーが半分まで減ると大詠唱。
  */
 public class YggdrasilSpiritEntity extends AbstractBoss {
@@ -75,7 +75,7 @@ public class YggdrasilSpiritEntity extends AbstractBoss {
     private static final EntityDataAccessor<Integer> ELEMENT =
             SynchedEntityData.defineId(YggdrasilSpiritEntity.class, EntityDataSerializers.INT);
 
-    public static final float MAX_HP = 3000.0F, BAR = 1500.0F, CHANT_HEAL = 750.0F;
+    public static final float MAX_HP = 9000.0F, BAR = 4500.0F, CHANT_HEAL = 2250.0F;
     private static final int CHANT_TICKS = 400, STUN_TICKS = 100, WARN = 20;
     private static final int FIELD_LIFE = 200, SANCTUARY_LIFE = 400;
 
@@ -96,6 +96,7 @@ public class YggdrasilSpiritEntity extends AbstractBoss {
         SPELL(34, 0, "cast_big"),
         TRANSFORM(80, 0, "transform"),
         CHANT(CHANT_TICKS, 0, null),
+        GRAND_MAGIC(GrandMagic.LENGTH, 0, "cast_big"),
         STUNNED(STUN_TICKS, 0, null),
         // 第5形態の剣技
         SPIN(28, 60, "slash_spin"),
@@ -236,6 +237,8 @@ public class YggdrasilSpiritEntity extends AbstractBoss {
         LivingEntity target = this.getTarget();
         tickStrikes();
         tickFields();
+        if (level() instanceof ServerLevel gsl) grandMagic.tickStrikes(gsl, this, 14.0F, GrandMagic.SPIRIT);
+        if (attack == Attack.NONE || attack.cooldown > 0 || attack == Attack.BOLT || attack == Attack.SPELL) grandTimer++;
 
         if (attack != Attack.NONE) {
             tickAttack(target);
@@ -257,6 +260,11 @@ public class YggdrasilSpiritEntity extends AbstractBoss {
             return;
         }
 
+        if (grandTimer >= GRAND_EVERY && target != null) {          // 大魔法：約45秒ごと、地上に降りて撃つ
+            grandTimer = 0;
+            startAttack(Attack.GRAND_MAGIC);
+            return;
+        }
         if (globalCooldown > 0) globalCooldown--;
         cooldowns.replaceAll((k, v) -> Math.max(0, v - 1));
         if (isPhase2()) {
@@ -320,6 +328,12 @@ public class YggdrasilSpiritEntity extends AbstractBoss {
         for (int i = 0; i < weight; i++) pool.add(a);
     }
 
+    // ---- 大魔法（全形態共通の GrandMagic）
+    private static final int GRAND_EVERY = 900;
+    private final GrandMagic grandMagic = new GrandMagic();
+    private int grandTimer = 400;
+    private Vec3 grandFeet = Vec3.ZERO;
+
     private void startAttack(Attack a) {
         this.attack = a;
         this.attackTick = 0;
@@ -328,6 +342,13 @@ public class YggdrasilSpiritEntity extends AbstractBoss {
         if (isPhase2() && a.cooldown > 0) setElement(randomElement());
         switch (a) {
             case CHANT -> beginChant();
+            case GRAND_MAGIC -> {
+                if (level() instanceof ServerLevel gsl) {
+                    grandFeet = new Vec3(getX(), groundY(getX(), getY() + 1, getZ()), getZ());
+                    grandMagic.begin(gsl, grandFeet, GrandMagic.SPIRIT);
+                    playSound(SoundEvents.EVOKER_PREPARE_SUMMON, 3.0F, 0.7F);
+                }
+            }
             case STUNNED -> this.entityData.set(STUNNED, true);
             default -> {}
         }
@@ -364,7 +385,7 @@ public class YggdrasilSpiritEntity extends AbstractBoss {
     // ============================================================ attacks
     private void tickAttack(LivingEntity target) {
         int t = ++this.attackTick;
-        if (attack != Attack.DIVE && attack != Attack.CHANT && attack != Attack.STUNNED && attack != Attack.EMERGE) {
+        if (attack != Attack.DIVE && attack != Attack.CHANT && attack != Attack.STUNNED && attack != Attack.EMERGE && attack != Attack.GRAND_MAGIC) {
             if (isPhase2()) hoverAt(home.add(0, 2.5, 0), 0.05);
             else this.setDeltaMovement(this.getDeltaMovement().scale(0.8));
         }
@@ -419,6 +440,13 @@ public class YggdrasilSpiritEntity extends AbstractBoss {
                 }
             }
             case CHANT -> tickChant(t);
+            case GRAND_MAGIC -> {                   // 大魔法  地上に降りて20秒。市松模様のマスへ、落ちる魔法と噴き出す魔法が代わるがわる
+                hoverAt(grandFeet.add(0, 0.1, 0), 0.08);
+                if (level() instanceof ServerLevel gsl) {
+                    grandMagic.tick(gsl, this, t, GrandMagic.SPIRIT, 2.0);
+                    if (t % 6 == 0) gsl.sendParticles(ParticleTypes.ENCHANT, getX(), getY() + 2.5, getZ(), 10, 0.6, 0.6, 0.6, 0.5);
+                }
+            }
             case STUNNED -> {
                 hoverAt(new Vec3(getX(), groundY(getX(), getY() + 1, getZ()) + 0.6, getZ()), 0.05);
                 if (t % 10 == 0 && level() instanceof ServerLevel sl) {
@@ -633,7 +661,7 @@ public class YggdrasilSpiritEntity extends AbstractBoss {
     }
 
     // ============================================================ ボスバー
-    /** 形態ではなくHPでゲージを決める：1500超なら2本目、以下なら最後の1本。第5形態で回復しすぎるとゲージが戻る */
+    /** 形態ではなくHPでゲージを決める：4500超なら2本目、以下なら最後の1本。第5形態で回復しすぎるとゲージが戻る */
     @Override
     protected float bossBarProgress() {
         float hp = getHealth();
@@ -703,7 +731,7 @@ public class YggdrasilSpiritEntity extends AbstractBoss {
         if (t >= CHANT_TICKS) {                              // 間に合わなかった → スタミナとマナを吸って回復
             endChant();
             for (Entity e : fairyEntities()) e.discard();
-            // 第5形態でも上限はボス全体の最大HP。1500を超えた分はゲージが1本戻る（姿は第5形態のまま）
+            // 第5形態でも上限はボス全体の最大HP。4500を超えた分はゲージが1本戻る（姿は第5形態のまま）
             setHealth(Math.min(MAX_HP, getHealth() + CHANT_HEAL));
             playSound(SoundEvents.ZOMBIE_VILLAGER_CURE, 3.0F, 0.6F);
             shake(30);
