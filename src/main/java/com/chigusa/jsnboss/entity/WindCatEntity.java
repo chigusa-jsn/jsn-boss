@@ -38,7 +38,7 @@ import java.util.UUID;
 
 /**
  * 風の猫。風をまとった大きな山猫。軽やかに跳び回り、風の刃・竜巻・突風・突進で戦う。
- * 第2形態（HP800以下）：体が半分風になって透け、周りを回る竜巻を2つ引き連れる。
+ * 第2形態（HP1000以下）：体が半分風になって透け、周りを回る竜巻を2つ引き連れる。
  */
 public class WindCatEntity extends AbstractBoss {
     private static final String A = "animation.wind_cat.";
@@ -85,7 +85,7 @@ public class WindCatEntity extends AbstractBoss {
 
     public static AttributeSupplier.Builder createAttributes() {
         return Monster.createMonsterAttributes()
-                .add(Attributes.MAX_HEALTH, 1600.0)
+                .add(Attributes.MAX_HEALTH, 2000.0)
                 .add(Attributes.ARMOR, 6.0)
                 .add(Attributes.ATTACK_DAMAGE, 12.0)
                 .add(Attributes.MOVEMENT_SPEED, 0.34)

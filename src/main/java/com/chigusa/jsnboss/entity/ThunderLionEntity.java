@@ -40,7 +40,7 @@ import java.util.UUID;
 
 /**
  * 雷の獅子。青い電気をまとった大きなライオン。突進・落雷・咆哮・地を走る雷・雷のリングで戦う。
- * 第2形態（HP900以下）：全身に稲妻が走り、体に触れるだけでしびれる（帯電）。雷雲を呼ぶ。
+ * 第2形態（HP1200以下）：全身に稲妻が走り、体に触れるだけでしびれる（帯電）。雷雲を呼ぶ。
  */
 public class ThunderLionEntity extends AbstractBoss {
     private static final String A = "animation.thunder_lion.";
@@ -88,7 +88,7 @@ public class ThunderLionEntity extends AbstractBoss {
 
     public static AttributeSupplier.Builder createAttributes() {
         return Monster.createMonsterAttributes()
-                .add(Attributes.MAX_HEALTH, 1800.0)
+                .add(Attributes.MAX_HEALTH, 2400.0)
                 .add(Attributes.ARMOR, 8.0)
                 .add(Attributes.ARMOR_TOUGHNESS, 4.0)
                 .add(Attributes.ATTACK_DAMAGE, 14.0)
