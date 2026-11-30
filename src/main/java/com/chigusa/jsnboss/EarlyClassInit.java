@@ -26,7 +26,7 @@ public final class EarlyClassInit {
         "entity.FeatherShotEntity", "entity.FirePillarEntity", "entity.BladeSpikeEntity",
         "entity.FoxfireEntity", "entity.DarkOrbEntity", "entity.KnightFireballEntity",
         "entity.IceSpikeEntity", "entity.FlameSlashEntity", "entity.FlyingSwordEntity",
-        "entity.YggdrasilEntity", "entity.TornadoEntity", "entity.KelpieEntity", "entity.BubbleEntity", "entity.SkeletonTwinEntity", "entity.SkeletonKnightEntity",
+        "entity.YggdrasilEntity", "entity.TornadoEntity", "entity.KelpieEntity", "entity.BubbleEntity", "entity.SkeletonTwinEntity", "entity.SkeletonKnightEntity", "entity.MinotaurBase", "entity.MinotaurEntity", "entity.MinotaurSplitEntity",
         "dungeon.DungeonMob", "dungeon.fire.FlameSquire", "dungeon.fire.LavaArmor", "dungeon.fire.FlameEye",
         "dungeon.fire.EmberImp", "dungeon.fire.CinderBat",
         "dungeon.ice.FrostMaiden", "dungeon.ice.PackAlpha", "dungeon.ice.FrostKnight", "dungeon.ice.FrostfangBear",

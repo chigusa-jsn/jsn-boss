@@ -150,5 +150,13 @@
         "stream": true
       }
     ]
+  },
+  "music.minotaur": {
+    "sounds": [
+      {
+        "name": "jsnboss:music/minotaur",
+        "stream": true
+      }
+    ]
   }
 }

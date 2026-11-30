@@ -302,5 +302,22 @@ public final class ModEntities {
             ENTITY_TYPES.register("skeleton_knight", () -> EntityType.Builder.<com.chigusa.jsnboss.entity.SkeletonKnightEntity>of(com.chigusa.jsnboss.entity.SkeletonKnightEntity::new, MobCategory.MONSTER)
                     .sized(1.2F, 3.3F).clientTrackingRange(10).build("skeleton_knight"));
 
+    // ---- 三面六臂のミノタウロスと分身
+    public static final DeferredHolder<EntityType<?>, EntityType<com.chigusa.jsnboss.entity.MinotaurEntity>> MINOTAUR =
+            ENTITY_TYPES.register("minotaur", () -> EntityType.Builder.<com.chigusa.jsnboss.entity.MinotaurEntity>of(com.chigusa.jsnboss.entity.MinotaurEntity::new, MobCategory.MONSTER)
+                    .sized(2.2F, 4.2F).clientTrackingRange(10).build("minotaur"));
+
+    public static final DeferredHolder<EntityType<?>, EntityType<com.chigusa.jsnboss.entity.MinotaurSplitEntity>> MINOTAUR_AXE =
+            ENTITY_TYPES.register("minotaur_axe", () -> EntityType.Builder.<com.chigusa.jsnboss.entity.MinotaurSplitEntity>of(com.chigusa.jsnboss.entity.MinotaurSplitEntity::new, MobCategory.MONSTER)
+                    .sized(1.4F, 3.2F).clientTrackingRange(10).build("minotaur_axe"));
+
+    public static final DeferredHolder<EntityType<?>, EntityType<com.chigusa.jsnboss.entity.MinotaurSplitEntity>> MINOTAUR_BOW =
+            ENTITY_TYPES.register("minotaur_bow", () -> EntityType.Builder.<com.chigusa.jsnboss.entity.MinotaurSplitEntity>of(com.chigusa.jsnboss.entity.MinotaurSplitEntity::new, MobCategory.MONSTER)
+                    .sized(1.2F, 3.0F).clientTrackingRange(10).build("minotaur_bow"));
+
+    public static final DeferredHolder<EntityType<?>, EntityType<com.chigusa.jsnboss.entity.MinotaurSplitEntity>> MINOTAUR_MAGIC =
+            ENTITY_TYPES.register("minotaur_magic", () -> EntityType.Builder.<com.chigusa.jsnboss.entity.MinotaurSplitEntity>of(com.chigusa.jsnboss.entity.MinotaurSplitEntity::new, MobCategory.MONSTER)
+                    .sized(1.2F, 2.8F).clientTrackingRange(10).build("minotaur_magic"));
+
     private ModEntities() {}
 }

@@ -41,6 +41,7 @@ public final class BossBarRenderer {
         }
         STAGES.put("zombie_king", 3);
         STAGES.put("skeleton_twins", 2);
+        STAGES.put("minotaur", 2);
         STAGES.put("yggdrasil", 3);
     }
 

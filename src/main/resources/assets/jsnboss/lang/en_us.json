@@ -511,5 +511,12 @@
   "item.jsnboss.skeleton_twins_spawn_egg": "Skeleton Twins Spawn Egg",
   "item.jsnboss.skeleton_knight_spawn_egg": "Twin-Souled Bone Knight Spawn Egg",
   "item.jsnboss.music_disc_skeleton_twins": "Boss Music Disc",
-  "jukebox_song.jsnboss.skeleton_twins": "JSN Boss - Waltz of the Twin Bones"
+  "jukebox_song.jsnboss.skeleton_twins": "JSN Boss - Waltz of the Twin Bones",
+  "entity.jsnboss.minotaur": "Three-Faced Six-Armed Minotaur",
+  "entity.jsnboss.minotaur_axe": "Axe Bull",
+  "entity.jsnboss.minotaur_bow": "Bow Bull",
+  "entity.jsnboss.minotaur_magic": "Magic Bull",
+  "item.jsnboss.minotaur_spawn_egg": "Three-Faced Six-Armed Minotaur Spawn Egg",
+  "item.jsnboss.music_disc_minotaur": "Boss Music Disc",
+  "jukebox_song.jsnboss.minotaur": "JSN Boss - Three-Faced King of the Labyrinth"
 }

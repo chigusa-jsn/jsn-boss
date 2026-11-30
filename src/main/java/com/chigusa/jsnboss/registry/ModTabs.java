@@ -35,6 +35,7 @@ public final class ModTabs {
                 out.accept(ModItems.KELPIE_SPAWN_EGG.get());
                 out.accept(ModItems.SKELETON_TWINS_SPAWN_EGG.get());
                 out.accept(ModItems.SKELETON_KNIGHT_SPAWN_EGG.get());
+                out.accept(ModItems.MINOTAUR_SPAWN_EGG.get());
                 for (var d : ModDiscs.DISCS.values()) out.accept(d.get());
             })
             .build());

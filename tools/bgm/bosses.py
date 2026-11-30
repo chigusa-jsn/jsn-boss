@@ -217,6 +217,19 @@ E6:2 D6:2 B5:2 G5:2 E5:4 G5:4  C6:4 E6:4 G6:8  A6:2 G6:2 E6:2 C6:2 A5:4 C6:4  B5
 A6:2 G6:2 E6:4 C6:4 A5:4  B5:4 D#6:4 F#6:4 A6:4  G6:6 F#6:2 E6:8  D#6:8 B5:8"""),
     ])
 
+SONGS['minotaur'] = dict(name='迷宮の三面王', bpm=150, pad='power',
+    chords={'Cm': [36, 39, 43], 'Ab': [44, 48, 51], 'Bb': [46, 50, 53], 'G': [43, 47, 50], 'Fm': [41, 44, 48], 'Eb': [39, 43, 46]},
+    arp=([0, 1, 2, 1], 2, 2),
+    sections=[
+        dict(id='intro', chords=['Cm', 'Cm', 'Ab', 'G'], drums='gallop', bass='riff16', fill='snare', crash=False),
+        dict(id='A', chords=['Cm', 'Ab', 'Bb', 'G', 'Cm', 'Ab', 'Fm', 'G'], drums='rock', bass='riff16', double=-12,
+             mel="""C5:4 Eb5:2 G5:2 C6:6 Bb5:2  Ab5:4 C6:4 Eb6:8  D6:4 Bb5:2 F5:2 D6:4 F6:4  G6:12 r:4
+C6:2 C6:2 Eb6:4 D6:4 C6:4  Ab5:2 C6:2 Eb6:4 Ab6:8  F6:4 Ab6:4 G6:4 F6:4  D6:8 B5:8"""),
+        dict(id='B', chords=['Ab', 'Bb', 'Cm', 'Cm', 'Fm', 'G', 'Ab', 'G'], drums='break', bass='pump', double=-12,
+             mel="""Eb6:6 D6:2 C6:8  F6:6 Eb6:2 D6:8  G6:4 Eb6:4 C6:4 G5:4  C6:16
+Ab6:4 G6:4 F6:4 C6:4  B5:4 D6:4 F6:4 Ab6:4  G6:6 F6:2 Eb6:8  D6:8 G6:8"""),
+    ])
+
 def _add_reprise():
     """最後にテーマ(A)をもう一度、Bの勢いのまま重ねて盛り上げる"""
     for song in SONGS.values():

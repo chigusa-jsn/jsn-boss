@@ -1479,6 +1479,49 @@ def pip_skull(bd, p):
     bd.ellipse([18, 19, 22, 23], fill=(10, 8, 12, 255)); bd.ellipse([26, 19, 30, 23], fill=(10, 8, 12, 255))
 
 
+# ============================================================ 三面六臂のミノタウロス
+def mt_pal(stage):
+    if stage == 0:
+        return pal("#3a2018", "#a8784a", "#120806", (255, 90, 60, 180), "#140806", "#3a1a10",
+                   "#fff0d8", "#c9a227", "#ff6a3a", "#a82a10", "#fff0e0", empty="#140a08")
+    return pal("#2a1a3a", "#9a7ac8", "#0a0612", (200, 110, 255, 200), "#0c0614", "#2a1648",
+               "#f8f0ff", "#c9a227", "#c86bff", "#5a2a9a", "#f8f0ff", empty="#100a16")
+
+
+def mt_emblem(c, p, stage):
+    cx, cy, _ = EMB
+    # 正面を向いた牛の頭と角、3つの目の色
+    head = [(cx - 5, cy - 6), (cx + 5, cy - 6), (cx + 6, cy), (cx + 3.5, cy + 4), (cx + 3, cy + 8.5), (cx - 3, cy + 8.5),
+            (cx - 3.5, cy + 4), (cx - 6, cy)]
+    c.grad_poly(head, mix(p["light"], (255, 255, 255, 255), 0.1), p["dark"])
+    c.poly(head, None, outline=p["edge"], width=0.4)
+    for sg in (-1, 1):
+        horn = [(cx + sg * 5, cy - 5.5), (cx + sg * 10, cy - 7), (cx + sg * 11.5, cy - 11), (cx + sg * 9, cy - 8.5), (cx + sg * 5, cy - 3.5)]
+        c.poly(horn, (232, 220, 192, 255), outline=p["edge"], width=0.35)
+    c.poly([(cx - 3, cy + 4.5), (cx + 3, cy + 4.5), (cx + 2.6, cy + 8), (cx - 2.6, cy + 8)], mix(p["light"], (255, 255, 255, 255), 0.35))
+    c.circle(cx, cy + 8.2, 1.4, outline=(240, 213, 106, 255), width=0.5)
+    for (x, col) in ((-3, (255, 58, 42, 255)), (0, (255, 216, 74, 255)), (3, (200, 107, 255, 255))):
+        c.glow(lambda d, col, x=x: d.ellipse([(cx + x - 0.8) * S, (cy - 1.6) * S, (cx + x + 0.8) * S, (cy) * S], fill=col), col, blur=0.6)
+        c.circle(cx + x, cy - 0.8, 0.7, fill=col)
+
+
+def mt_front(c, p, stage):
+    # 斧・矢・魔法の光
+    x, y = 214, 6
+    c.line([(x - 6, y + 3), (x + 4, y - 3)], (90, 58, 34, 255), 1.0)
+    c.poly([(x + 2, y - 5), (x + 7, y - 3), (x + 6, y + 1), (x + 3, y)], (200, 208, 220, 255), outline=p["edge"], width=0.3)
+    c.line([(36, 28), (52, 26)], (160, 110, 60, 255), 0.6)
+    c.poly([(52, 26), (49.5, 25), (50, 27.2)], (220, 226, 236, 255))
+    for (cx, cy, r) in ((226, 28, 1.6), (130, 28.6, 1.2), (60, 5, 1.2)) + (((90, 5.5, 1.3), (180, 28.8, 1.4)) if stage else ()):
+        c.glow(lambda d, col, cx=cx, cy=cy, r=r: d.ellipse([(cx - r) * S, (cy - r) * S, (cx + r) * S, (cy + r) * S], fill=col), (200, 107, 255, 255), blur=1.0)
+        c.circle(cx, cy, r * 0.6, fill=(244, 232, 255, 255))
+
+
+def pip_horn(bd, p):
+    pip_orb(bd, p)
+    bd.polygon([(10, 22), (20, 18), (24, 22), (28, 18), (38, 22), (34, 28), (14, 28)], fill=(232, 220, 192, 255))
+
+
 BOSSES = {
     "fire_knight": (2, fk_pal, dict(emblem_fn=fk_emblem, orn_back=fk_back, orn_front=fk_front, pip_fn=pip_ember)),
     "ice_witch": (2, iw_pal, dict(emblem_fn=iw_emblem, orn_back=iw_back, orn_front=iw_front, pip_fn=pip_ice)),
@@ -1496,6 +1539,7 @@ BOSSES = {
     "fallen_valkyrie": (2, fv_pal, dict(emblem_fn=fv_emblem, orn_back=fv_back, orn_front=fv_front, pip_fn=pip_feather)),
     "yggdrasil_spirit": (2, sp_pal, dict(emblem_fn=sp_emblem, orn_back=sp_back, orn_mid=sp_mid, orn_front=sp_front, pip_fn=pip_halo)),
     "skeleton_twins": (2, st_pal, dict(emblem_fn=st_emblem, orn_front=st_front, pip_fn=pip_skull)),
+    "minotaur": (2, mt_pal, dict(emblem_fn=mt_emblem, orn_front=mt_front, pip_fn=pip_horn)),
     "kelpie": (2, kp_pal, dict(emblem_fn=kp_emblem, orn_front=kp_front, pip_fn=pip_bubble)),
     "yggdrasil": (3, yg_pal, dict(emblem_fn=yg_emblem, orn_back=yg_back, orn_front=yg_front, plate_fn=yg_plate, ring_fn=yg_ring, pip_fn=pip_seed)),
 }

@@ -26,6 +26,8 @@ public final class ModSounds {
         }
         var twins = register("music.skeleton_twins");
         for (String id : new String[] {"skeleton_twin_sword", "skeleton_twin_bow", "skeleton_knight"}) BOSS_MUSIC.put(id, twins);
+        var minotaur = register("music.minotaur");
+        for (String id : new String[] {"minotaur", "minotaur_axe", "minotaur_bow", "minotaur_magic"}) BOSS_MUSIC.put(id, minotaur);
     }
 
     private static DeferredHolder<SoundEvent, SoundEvent> register(String name) {

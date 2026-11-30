@@ -511,5 +511,12 @@
   "item.jsnboss.skeleton_twins_spawn_egg": "骸骨の双子のスポーンエッグ",
   "item.jsnboss.skeleton_knight_spawn_egg": "双魂の骸骨騎士のスポーンエッグ",
   "item.jsnboss.music_disc_skeleton_twins": "ボス曲のレコード",
-  "jukebox_song.jsnboss.skeleton_twins": "JSN Boss - 双骨の円舞曲"
+  "jukebox_song.jsnboss.skeleton_twins": "JSN Boss - 双骨の円舞曲",
+  "entity.jsnboss.minotaur": "三面六臂のミノタウロス",
+  "entity.jsnboss.minotaur_axe": "斧の牛",
+  "entity.jsnboss.minotaur_bow": "弓の牛",
+  "entity.jsnboss.minotaur_magic": "魔法の牛",
+  "item.jsnboss.minotaur_spawn_egg": "三面六臂のミノタウロスのスポーンエッグ",
+  "item.jsnboss.music_disc_minotaur": "ボス曲のレコード",
+  "jukebox_song.jsnboss.minotaur": "JSN Boss - 迷宮の三面王"
 }
