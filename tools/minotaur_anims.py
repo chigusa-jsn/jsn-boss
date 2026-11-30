@@ -1,7 +1,7 @@
 """三面六臂のミノタウロスと分身のアニメーション。 python3 tools/minotaur_anims.py
 腕は下に垂れていて X マイナスで前へ上がる（初期の Z の開きに足す）。斧の柄は X -70 で前を向いている。
 """
-import json, os, sys
+import json, math, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from wind_cat_anims import keys, merge
 
@@ -100,24 +100,43 @@ def once(length, bones):
     return dict(loop=False, length=length, bones=bones)
 
 
+def arms_wave(length, amp=12, n=1):
+    """6本の腕が順番にゆらゆら動く（上・真ん中・下で少しずつずらす）"""
+    out = {}
+    for i, (r, l) in enumerate((("right_arm", "left_arm"), ("right_arm2", "left_arm2"), ("right_arm3", "left_arm3"))):
+        for bone, sg in ((r, 1), (l, -1)):
+            ks = []
+            steps = 8 * n
+            for st in range(steps + 1):
+                ph = 2 * math.pi * (n * st / steps) + i * 1.2 + (0 if sg > 0 else math.pi)
+                ks.append((length * st / steps, [round(-amp * 0.6 + amp * math.sin(ph), 2), 0, round(sg * -amp * 0.5 * (1 + math.cos(ph)), 2)]))
+            out[bone] = {"rotation": keys(*ks)}
+    return out
+
+
+def with_arms(length, bones, amp=14):
+    """技のアニメ：技で使わない腕もゆらゆら動かす"""
+    return merge(arms_wave(length, amp, max(1, round(length))), bones)
+
+
 # ============================================================ 本体
 M = {}
 ARMS6 = (("right_arm", "left_arm"), ("right_arm2", "left_arm2"), ("right_arm3", "left_arm3"))
-M["idle"] = dict(loop=True, length=2.4, bones=idle(2.4, ("head", "head_right", "head_left")))
-M["walk"] = dict(loop=True, length=1.3, bones=walk(1.3, 25, ARMS6))
-M["axe_slam"] = once(1.8, axe_slam())
-M["spin"] = once(2.0, spin())
-M["charge"] = once(2.3, charge())
-M["stunned"] = once(2.5, stunned())
-M["triple_arrow"] = once(1.5, shoot_pose("left_arm2", "right_arm2", 0.4, (0.8,), 1.5))
-M["magic_circle"] = once(1.8, cast("right_arm3", "left_arm3", 0.5, 1.8))
-M["roar"] = once(3.2, {
+M["idle"] = dict(loop=True, length=2.4, bones=merge(idle(2.4, ("head", "head_right", "head_left")), arms_wave(2.4, 12, 1)))
+M["walk"] = dict(loop=True, length=1.3, bones=merge(walk(1.3, 25, ()), arms_wave(1.3, 25, 1)))
+M["axe_slam"] = once(1.8, with_arms(1.8, axe_slam()))
+M["spin"] = once(2.0, with_arms(2.0, spin()))
+M["charge"] = once(2.3, with_arms(2.3, charge()))
+M["stunned"] = once(2.5, with_arms(2.5, stunned()))
+M["triple_arrow"] = once(1.5, with_arms(1.5, shoot_pose("left_arm2", "right_arm2", 0.4, (0.8,), 1.5)))
+M["magic_circle"] = once(1.8, with_arms(1.8, cast("right_arm3", "left_arm3", 0.5, 1.8)))
+M["roar"] = once(3.2, with_arms(3.2, {
     "body": {"rotation": keys((0, Z), (0.7, [-15, 0, 0]), (0.9, [10, 0, 0]), (2.4, [10, 0, 0]), (3.2, Z))},
     "head": {"rotation": keys((0, Z), (0.7, [-30, 0, 0]), (1.0, [15, 0, 0]), (2.4, [15, 0, 0]), (3.2, Z))},
     "head_right": {"rotation": keys((0, Z), (0.7, [-30, 0, 0]), (1.0, [15, -10, 0]), (2.4, [15, -10, 0]), (3.2, Z))},
     "head_left": {"rotation": keys((0, Z), (0.7, [-30, 0, 0]), (1.0, [15, 10, 0]), (2.4, [15, 10, 0]), (3.2, Z))},
     "right_arm": {"rotation": keys((0, Z), (0.7, [-30, 0, -40]), (2.4, [-30, 0, -40]), (3.2, Z))},
-    "left_arm": {"rotation": keys((0, Z), (0.7, [-30, 0, 40]), (2.4, [-30, 0, 40]), (3.2, Z))}})
+    "left_arm": {"rotation": keys((0, Z), (0.7, [-30, 0, 40]), (2.4, [-30, 0, 40]), (3.2, Z))}}))
 M["split"] = once(3.0, {
     "body": {"rotation": keys((0, Z), (0.8, [-20, 0, 0]), (2.2, [-25, 0, 0]), (3.0, [-25, 0, 0])),
              "position": keys((0, Z), (0.8, [0, 2, 0]), (2.2, [0, 4, 0]), (3.0, [0, 4, 0]))},

@@ -218,6 +218,9 @@ public final class BossBarRenderer {
 
     private static float barMax(String boss, int left, LerpingBossEvent bar) {
         if (boss.equals("zombie_king") && left == 0) return 500.0F;
+        // 2体・3体で1本のバー（体力の合計）と、合体・分裂のあとのバー
+        if (boss.equals("skeleton_twins")) return left > 0 ? 2000.0F : 1500.0F;
+        if (boss.equals("minotaur")) return 1200.0F;
         long now = Util.getMillis();
         float[] c = MAX_CACHE.get(bar.getId());
         if (c == null || now - (long) c[1] > 1000 || c[2] != left) {
