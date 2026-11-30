@@ -24,6 +24,8 @@ public final class ModSounds {
         for (String id : new String[] {"fire_knight", "ice_witch", "zombie_king", "dark_mage", "blade_dragon", "white_fox", "wind_cat", "thunder_lion", "rock_giant", "ender_sentinel", "creeper_mother", "fenrir", "iron_spider", "fallen_valkyrie", "kelpie"}) {
             BOSS_MUSIC.put(id, register("music." + id));
         }
+        var twins = register("music.skeleton_twins");
+        for (String id : new String[] {"skeleton_twin_sword", "skeleton_twin_bow", "skeleton_knight"}) BOSS_MUSIC.put(id, twins);
     }
 
     private static DeferredHolder<SoundEvent, SoundEvent> register(String name) {

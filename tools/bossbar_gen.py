@@ -1432,6 +1432,53 @@ def pip_bubble(bd, p):
     bd.ellipse([12, 12, 22, 22], fill=(255, 255, 255, 220))
 
 
+# ============================================================ 骸骨の双子
+def st_pal(stage):
+    if stage == 0:
+        return pal("#2a2232", "#8a7aa0", "#08060c", (200, 120, 255, 170), "#0c0812", "#2a1a38",
+                   "#f0e8ff", "#c9a227", "#b08ae8", "#5a3a8a", "#f4ecff", empty="#0e0a14")
+    return pal("#1e2230", "#b8c4d8", "#06080c", (120, 220, 255, 200), "#080a12", "#1a2a40",
+               "#ffffff", "#c9a227", "#9fe0ff", "#3a6aa8", "#f0fbff", empty="#0a0c14")
+
+
+def st_emblem(c, p, stage):
+    cx, cy, _ = EMB
+    # 左が黒、右が青白の頭蓋骨
+    for sg, col in ((-1, (46, 42, 54, 255)), (1, (212, 224, 232, 255))):
+        half = [(cx, cy - 8), (cx + sg * 6.5, cy - 6.5), (cx + sg * 7.5, cy - 1), (cx + sg * 5.5, cy + 4), (cx + sg * 3.5, cy + 4),
+                (cx + sg * 3.5, cy + 7.5), (cx, cy + 7.5)]
+        c.poly(half, col, outline=p["edge"], width=0.4)
+        eye = (255, 74, 58, 255) if sg < 0 else (127, 227, 255, 255)
+        c.poly([(cx + sg * 1.2, cy - 2), (cx + sg * 5, cy - 2.5), (cx + sg * 4.2, cy + 1.2), (cx + sg * 1.6, cy + 1)], (8, 6, 10, 255))
+        c.glow(lambda d, col, sg=sg: d.ellipse([(cx + sg * 3.1 - 0.8) * S, (cy - 1.2) * S, (cx + sg * 3.1 + 0.8) * S, (cy + 0.4) * S], fill=col), eye, blur=0.6)
+        c.circle(cx + sg * 3.1, cy - 0.4, 0.7, fill=eye)
+    for k in range(-2, 3):
+        c.line([(cx + k * 1.3, cy + 4.5), (cx + k * 1.3, cy + 7)], p["edge"], 0.3)
+    c.poly([(cx, cy - 6.5), (cx + 1, cy - 5.3), (cx, cy - 4.1), (cx - 1, cy - 5.3)], (240, 213, 106, 255))
+
+
+def st_front(c, p, stage):
+    # 交差した曲刀と矢
+    for (x, y, sg) in ((210, 6, 1), (40, 27, -1)):
+        c.line([(x - 7, y + sg * 3), (x + 7, y - sg * 3)], p["edge"], 1.4)
+        c.line([(x - 7, y + sg * 3), (x + 7, y - sg * 3)], (220, 226, 236, 255), 0.7)
+        c.line([(x - 7, y - sg * 3), (x + 7, y + sg * 3)], p["edge"], 1.0)
+        c.line([(x - 7, y - sg * 3), (x + 7, y + sg * 3)], (160, 110, 60, 255), 0.5)
+        c.poly([(x + 7, y + sg * 3), (x + 5, y + sg * 3 - 1.2), (x + 5.4, y + sg * 3 + 1.2)], (220, 226, 236, 255))
+    rnd = random.Random(44)
+    for _ in range(6 + stage * 6):
+        x = rnd.uniform(70, 230); y = rnd.choice([rnd.uniform(3.5, 7), rnd.uniform(26.5, 30)])
+        if 80 < x < 190 and y < 8:
+            continue
+        c.circle(x, y, 0.6, fill=mix(p["glow"], (0, 0, 0, 0), 0.2))
+
+
+def pip_skull(bd, p):
+    pip_orb(bd, p)
+    bd.ellipse([16, 14, 32, 30], fill=(230, 236, 240, 255))
+    bd.ellipse([18, 19, 22, 23], fill=(10, 8, 12, 255)); bd.ellipse([26, 19, 30, 23], fill=(10, 8, 12, 255))
+
+
 BOSSES = {
     "fire_knight": (2, fk_pal, dict(emblem_fn=fk_emblem, orn_back=fk_back, orn_front=fk_front, pip_fn=pip_ember)),
     "ice_witch": (2, iw_pal, dict(emblem_fn=iw_emblem, orn_back=iw_back, orn_front=iw_front, pip_fn=pip_ice)),
@@ -1448,6 +1495,7 @@ BOSSES = {
     "iron_spider": (2, is_pal, dict(emblem_fn=is_emblem, orn_back=is_back, orn_front=is_front, plate_fn=is_plate, ring_fn=is_ring, pip_fn=pip_gear)),
     "fallen_valkyrie": (2, fv_pal, dict(emblem_fn=fv_emblem, orn_back=fv_back, orn_front=fv_front, pip_fn=pip_feather)),
     "yggdrasil_spirit": (2, sp_pal, dict(emblem_fn=sp_emblem, orn_back=sp_back, orn_mid=sp_mid, orn_front=sp_front, pip_fn=pip_halo)),
+    "skeleton_twins": (2, st_pal, dict(emblem_fn=st_emblem, orn_front=st_front, pip_fn=pip_skull)),
     "kelpie": (2, kp_pal, dict(emblem_fn=kp_emblem, orn_front=kp_front, pip_fn=pip_bubble)),
     "yggdrasil": (3, yg_pal, dict(emblem_fn=yg_emblem, orn_back=yg_back, orn_front=yg_front, plate_fn=yg_plate, ring_fn=yg_ring, pip_fn=pip_seed)),
 }

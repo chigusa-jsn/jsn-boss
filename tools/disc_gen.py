@@ -26,6 +26,7 @@ SONGS = [
     ("spirit_phase4", "精霊の大詠唱", "Grand Chant of the Spirit", "#8CFFD8", "#FFFFFF", "yggdrasil_spirit"),
     ("spirit_phase5", "星樹の魔法剣士", "Spellblade of the Star Tree", "#FFE58A", "#8CFFD8", "yggdrasil_spirit"),
     ("kelpie", "泡沢の駿馬", "Steed of the Foam Marsh", "#5FD0F0", "#E4FBFF", "kelpie"),
+    ("skeleton_twins", "双骨の円舞曲", "Waltz of the Twin Bones", "#2E2A36", "#D4E0E8", "skeleton_knight"),
 ]
 
 

@@ -204,6 +204,19 @@ D6:3 E6:3 F6:3 A6:3  G6:6 F6:3 D6:3  Bb5:3 D6:3 G6:3 F6:3  E6:9 C#6:3"""),
 Bb5:3 D6:3 G6:3 Bb6:3  A6:6 G6:3 E6:3  F6:3 E6:3 D6:3 A5:3  C#6:9 r:3"""),
     ])
 
+SONGS['skeleton_twins'] = dict(name='双骨の円舞曲', bpm=176, pad='power',
+    chords={'Em': [40, 43, 47], 'C': [36, 40, 43], 'D': [38, 42, 45], 'B': [35, 39, 42], 'Am': [45, 48, 52], 'G': [43, 47, 50]},
+    arp=([0, 2, 1, 2], 1, 2),
+    sections=[
+        dict(id='intro', chords=['Em', 'Em', 'C', 'B'], drums='drive', bass='oct8', fill='snare', crash=False),
+        dict(id='A', chords=['Em', 'C', 'D', 'B', 'Em', 'C', 'Am', 'B'], drums='rock', bass='oct8', double=-12,
+             mel="""E5:2 G5:2 B5:2 E6:2 D6:4 B5:4  C6:2 B5:2 A5:2 G5:2 E5:8  F#5:2 A5:2 D6:2 F#6:2 E6:4 D6:4  D#6:12 r:4
+E6:2 D6:2 B5:2 G5:2 E5:4 G5:4  C6:4 E6:4 G6:8  A6:2 G6:2 E6:2 C6:2 A5:4 C6:4  B5:16"""),
+        dict(id='B', chords=['C', 'D', 'Em', 'Em', 'Am', 'B', 'Em', 'B'], drums='break', bass='pump', double=-12,
+             mel="""G6:4 E6:4 C6:4 E6:4  F#6:4 D6:4 A5:4 D6:4  G6:2 F#6:2 E6:2 D6:2 E6:8  B6:8 G6:8
+A6:2 G6:2 E6:4 C6:4 A5:4  B5:4 D#6:4 F#6:4 A6:4  G6:6 F#6:2 E6:8  D#6:8 B5:8"""),
+    ])
+
 def _add_reprise():
     """最後にテーマ(A)をもう一度、Bの勢いのまま重ねて盛り上げる"""
     for song in SONGS.values():

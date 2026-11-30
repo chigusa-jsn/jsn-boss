@@ -84,6 +84,9 @@ public final class BossSetup {
         event.put(ModEntities.GOLDEN_FRUIT.get(), GoldenFruitEntity.createAttributes().build());
         event.put(ModEntities.YGGDRASIL_SPIRIT.get(), com.chigusa.jsnboss.entity.YggdrasilSpiritEntity.createAttributes().build());
         event.put(ModEntities.KELPIE.get(), com.chigusa.jsnboss.entity.KelpieEntity.createAttributes().build());
+        event.put(ModEntities.SKELETON_TWIN_SWORD.get(), com.chigusa.jsnboss.entity.SkeletonTwinEntity.createAttributes().build());
+        event.put(ModEntities.SKELETON_TWIN_BOW.get(), com.chigusa.jsnboss.entity.SkeletonTwinEntity.createAttributes().build());
+        event.put(ModEntities.SKELETON_KNIGHT.get(), com.chigusa.jsnboss.entity.SkeletonKnightEntity.createAttributes().build());
         event.put(ModEntities.SPIRIT_FAIRY.get(), com.chigusa.jsnboss.entity.SpiritFairyEntity.createAttributes().build());
 
         // 亜種（バニラと同じ能力値に、少しだけ上乗せ）

@@ -289,5 +289,18 @@ public final class ModEntities {
             ENTITY_TYPES.register("bubble", () -> EntityType.Builder.<com.chigusa.jsnboss.entity.BubbleEntity>of(com.chigusa.jsnboss.entity.BubbleEntity::new, MobCategory.MISC)
                     .sized(1.4F, 1.7F).clientTrackingRange(8).updateInterval(1).noSave().build("bubble"));
 
+    // ---- 骸骨の双子・双魂の骸骨騎士
+    public static final DeferredHolder<EntityType<?>, EntityType<com.chigusa.jsnboss.entity.SkeletonTwinEntity>> SKELETON_TWIN_SWORD =
+            ENTITY_TYPES.register("skeleton_twin_sword", () -> EntityType.Builder.<com.chigusa.jsnboss.entity.SkeletonTwinEntity>of(com.chigusa.jsnboss.entity.SkeletonTwinEntity::new, MobCategory.MONSTER)
+                    .sized(0.9F, 2.6F).clientTrackingRange(10).build("skeleton_twin_sword"));
+
+    public static final DeferredHolder<EntityType<?>, EntityType<com.chigusa.jsnboss.entity.SkeletonTwinEntity>> SKELETON_TWIN_BOW =
+            ENTITY_TYPES.register("skeleton_twin_bow", () -> EntityType.Builder.<com.chigusa.jsnboss.entity.SkeletonTwinEntity>of(com.chigusa.jsnboss.entity.SkeletonTwinEntity::new, MobCategory.MONSTER)
+                    .sized(0.9F, 2.6F).clientTrackingRange(10).build("skeleton_twin_bow"));
+
+    public static final DeferredHolder<EntityType<?>, EntityType<com.chigusa.jsnboss.entity.SkeletonKnightEntity>> SKELETON_KNIGHT =
+            ENTITY_TYPES.register("skeleton_knight", () -> EntityType.Builder.<com.chigusa.jsnboss.entity.SkeletonKnightEntity>of(com.chigusa.jsnboss.entity.SkeletonKnightEntity::new, MobCategory.MONSTER)
+                    .sized(1.2F, 3.3F).clientTrackingRange(10).build("skeleton_knight"));
+
     private ModEntities() {}
 }

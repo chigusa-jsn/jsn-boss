@@ -46,6 +46,14 @@ public final class ModItems {
             ITEMS.register("kelpie_spawn_egg",
                     () -> new DeferredSpawnEggItem(ModEntities.KELPIE, 0x1F6670, 0x9FF6FF, new Item.Properties()));
 
+    public static final DeferredItem<DeferredSpawnEggItem> SKELETON_TWINS_SPAWN_EGG =
+            ITEMS.register("skeleton_twins_spawn_egg",
+                    () -> new DeferredSpawnEggItem(ModEntities.SKELETON_TWIN_SWORD, 0x2E2A36, 0xD4E0E8, new Item.Properties()));
+
+    public static final DeferredItem<DeferredSpawnEggItem> SKELETON_KNIGHT_SPAWN_EGG =
+            ITEMS.register("skeleton_knight_spawn_egg",
+                    () -> new DeferredSpawnEggItem(ModEntities.SKELETON_KNIGHT, 0x2E2A36, 0xC9A227, new Item.Properties()));
+
     public static final DeferredItem<DeferredSpawnEggItem> FALLEN_VALKYRIE_SPAWN_EGG =
             ITEMS.register("fallen_valkyrie_spawn_egg",
                     () -> new DeferredSpawnEggItem(ModEntities.FALLEN_VALKYRIE, 0x3A3F4A, 0x9FF4FF, new Item.Properties()));

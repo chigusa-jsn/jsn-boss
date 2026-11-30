@@ -40,6 +40,7 @@ public final class BossBarRenderer {
             STAGES.put(b, 2);
         }
         STAGES.put("zombie_king", 3);
+        STAGES.put("skeleton_twins", 2);
         STAGES.put("yggdrasil", 3);
     }
 
@@ -260,6 +261,7 @@ public final class BossBarRenderer {
             if (key.startsWith(prefix)) {
                 String b = key.substring(prefix.length());
                 if (b.endsWith("_clone")) b = b.substring(0, b.length() - 6);
+                if (b.equals("skeleton_knight")) b = "skeleton_twins";   // 合体後は双子のバーの2本目
                 return b;
             }
         }

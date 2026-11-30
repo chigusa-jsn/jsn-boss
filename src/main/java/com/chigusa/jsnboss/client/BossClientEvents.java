@@ -97,6 +97,9 @@ public final class BossClientEvents {
 
             event.registerEntityRenderer(ModEntities.KELPIE.get(), KelpieRenderer::new);
             event.registerEntityRenderer(ModEntities.BUBBLE.get(), BubbleRenderer::new);
+            event.registerEntityRenderer(ModEntities.SKELETON_TWIN_SWORD.get(), ctx -> new SimpleBossRenderer<>(ctx, "skeleton_twin_sword", 0.6F));
+            event.registerEntityRenderer(ModEntities.SKELETON_TWIN_BOW.get(), ctx -> new SimpleBossRenderer<>(ctx, "skeleton_twin_bow", 0.6F));
+            event.registerEntityRenderer(ModEntities.SKELETON_KNIGHT.get(), ctx -> new SimpleBossRenderer<>(ctx, "skeleton_knight", 0.9F));
 
             VariantRenderers.register(event);
         }

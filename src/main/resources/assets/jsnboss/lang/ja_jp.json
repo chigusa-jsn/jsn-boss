@@ -503,5 +503,13 @@
   "item.jsnboss.music_disc_spirit_phase5": "ボス曲のレコード",
   "jukebox_song.jsnboss.spirit_phase5": "JSN Boss - 星樹の魔法剣士",
   "item.jsnboss.music_disc_kelpie": "ボス曲のレコード",
-  "jukebox_song.jsnboss.kelpie": "JSN Boss - 泡沢の駿馬"
+  "jukebox_song.jsnboss.kelpie": "JSN Boss - 泡沢の駿馬",
+  "entity.jsnboss.skeleton_twins": "骸骨の双子",
+  "entity.jsnboss.skeleton_twin_sword": "骸骨の双子・剣士",
+  "entity.jsnboss.skeleton_twin_bow": "骸骨の双子・弓使い",
+  "entity.jsnboss.skeleton_knight": "双魂の骸骨騎士",
+  "item.jsnboss.skeleton_twins_spawn_egg": "骸骨の双子のスポーンエッグ",
+  "item.jsnboss.skeleton_knight_spawn_egg": "双魂の骸骨騎士のスポーンエッグ",
+  "item.jsnboss.music_disc_skeleton_twins": "ボス曲のレコード",
+  "jukebox_song.jsnboss.skeleton_twins": "JSN Boss - 双骨の円舞曲"
 }

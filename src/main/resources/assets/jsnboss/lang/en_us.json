@@ -503,5 +503,13 @@
   "item.jsnboss.music_disc_spirit_phase5": "Boss Music Disc",
   "jukebox_song.jsnboss.spirit_phase5": "JSN Boss - Spellblade of the Star Tree",
   "item.jsnboss.music_disc_kelpie": "Boss Music Disc",
-  "jukebox_song.jsnboss.kelpie": "JSN Boss - Steed of the Foam Marsh"
+  "jukebox_song.jsnboss.kelpie": "JSN Boss - Steed of the Foam Marsh",
+  "entity.jsnboss.skeleton_twins": "Skeleton Twins",
+  "entity.jsnboss.skeleton_twin_sword": "Skeleton Twin (Swordsman)",
+  "entity.jsnboss.skeleton_twin_bow": "Skeleton Twin (Archer)",
+  "entity.jsnboss.skeleton_knight": "Twin-Souled Bone Knight",
+  "item.jsnboss.skeleton_twins_spawn_egg": "Skeleton Twins Spawn Egg",
+  "item.jsnboss.skeleton_knight_spawn_egg": "Twin-Souled Bone Knight Spawn Egg",
+  "item.jsnboss.music_disc_skeleton_twins": "Boss Music Disc",
+  "jukebox_song.jsnboss.skeleton_twins": "JSN Boss - Waltz of the Twin Bones"
 }

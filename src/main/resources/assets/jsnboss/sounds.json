@@ -142,5 +142,13 @@
         "stream": true
       }
     ]
+  },
+  "music.skeleton_twins": {
+    "sounds": [
+      {
+        "name": "jsnboss:music/skeleton_twins",
+        "stream": true
+      }
+    ]
   }
 }
