@@ -136,7 +136,7 @@ public final class EliteMobs {
         mob.setHealth(mob.getMaxHealth());
         mob.setCustomName(Component.translatable("elite.jsnboss." + affix.name().toLowerCase(), mob.getType().getDescription())
                 .withStyle(affix.color));
-        mob.setCustomNameVisible(false);
+        mob.setCustomNameVisible(affix == Affix.DESPAIR);   // 絶望の は危ないので、名前をいつも見せる
     }
 
     /** 最大 HP をちょうど hp にする（元のモブの HP に関係なく） */
@@ -163,6 +163,19 @@ public final class EliteMobs {
         if (mob.tickCount % 4 == 0) {
             sl.sendParticles(a.particle, mob.getX(), mob.getY() + mob.getBbHeight() * 0.5, mob.getZ(), 2,
                     mob.getBbWidth() * 0.5, mob.getBbHeight() * 0.4, mob.getBbWidth() * 0.5, 0.01);
+        }
+        if (a == Affix.DESPAIR && !mob.isCustomNameVisible()) mob.setCustomNameVisible(true);   // 前に出ていた個体も
+        if (a == Affix.DESPAIR && mob.tickCount % 5 == 0) {
+            // 絶望の：足もとに黒い魂の輪がまわって、上に魂が立ちのぼる（倒すとウォーデンが出る目印）
+            double r = Math.max(0.9, mob.getBbWidth() * 0.9);
+            for (int i = 0; i < 8; i++) {
+                double ang = mob.tickCount * 0.15 + i * Math.PI / 4;
+                sl.sendParticles(ParticleTypes.SCULK_SOUL, mob.getX() + Math.cos(ang) * r, mob.getY() + 0.1, mob.getZ() + Math.sin(ang) * r, 1, 0, 0, 0, 0);
+            }
+            sl.sendParticles(ParticleTypes.SOUL, mob.getX(), mob.getY() + mob.getBbHeight() + 0.3, mob.getZ(), 1, 0.2, 0.1, 0.2, 0.02);
+            sl.sendParticles(ParticleTypes.SCULK_CHARGE_POP, mob.getX(), mob.getY() + mob.getBbHeight() * 0.5, mob.getZ(), 2,
+                    mob.getBbWidth() * 0.6, mob.getBbHeight() * 0.4, mob.getBbWidth() * 0.6, 0.01);
+            if (mob.tickCount % 60 == 0) sl.playSound(null, mob.getX(), mob.getY(), mob.getZ(), net.minecraft.sounds.SoundEvents.WARDEN_HEARTBEAT, mob.getSoundSource(), 0.6F, 1.0F);
         }
         if (a == Affix.REGEN && mob.tickCount % 20 == 0 && mob.getHealth() < mob.getMaxHealth()
                 && mob.tickCount - mob.getLastHurtByMobTimestamp() > 60) mob.heal(2.0F);    // 殴られてから3秒は回復しない
@@ -220,7 +233,7 @@ public final class EliteMobs {
         return new MobEffectInstance(eff, dur, eff == MobEffects.WITHER ? 1 : 0);
     }
 
-    /** 復活の：1回だけ HP 50 で起き上がる / 爆発の：倒すと爆発（ブロックは壊さない）/ 絶望の：倒すと暗闇（残響のシリーズならウォーデン） */
+    /** 復活の：1回だけ HP 50 で起き上がる / 爆発の：倒すと爆発（ブロックは壊さない）/ 絶望の：倒すとウォーデン（黒い魂のオーラが目印） */
     @SubscribeEvent
     public static void onDeathSpecial(LivingDeathEvent event) {
         if (!(event.getEntity() instanceof Mob mob) || !(mob.level() instanceof ServerLevel sl)) return;
@@ -235,17 +248,7 @@ public final class EliteMobs {
         } else if (a == Affix.EXPLOSIVE) {
             sl.explode(mob, mob.getX(), mob.getY() + 0.5, mob.getZ(), 3.0F, net.minecraft.world.level.Level.ExplosionInteraction.NONE);
         } else if (a == Affix.DESPAIR) {
-            // ウォーデンを呼ぶのは「残響の」シリーズだけ。それ以外は、まわりの人に暗闇と弱体化をまき散らす
-            if (mob instanceof Themed th && th.theme() == Theme.SCULK) {
-                VariantEffects.summonWarden(sl, mob.position());
-            } else {
-                sl.sendParticles(ParticleTypes.SCULK_SOUL, mob.getX(), mob.getY() + 1, mob.getZ(), 40, 1.5, 0.8, 1.5, 0.05);
-                sl.playSound(null, mob.getX(), mob.getY(), mob.getZ(), net.minecraft.sounds.SoundEvents.SCULK_SHRIEKER_SHRIEK, mob.getSoundSource(), 1.0F, 0.8F);
-                for (net.minecraft.world.entity.player.Player pl : sl.getEntitiesOfClass(net.minecraft.world.entity.player.Player.class, mob.getBoundingBox().inflate(6))) {
-                    pl.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 160, 0));
-                    pl.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 160, 0));
-                }
-            }
+            VariantEffects.summonWarden(sl, mob.position());
         }
     }
 
