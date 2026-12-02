@@ -220,7 +220,7 @@ public final class EliteMobs {
         return new MobEffectInstance(eff, dur, eff == MobEffects.WITHER ? 1 : 0);
     }
 
-    /** 復活の：1回だけ HP 50 で起き上がる / 爆発の：倒すと爆発（ブロックは壊さない）/ 絶望の：倒すとウォーデン */
+    /** 復活の：1回だけ HP 50 で起き上がる / 爆発の：倒すと爆発（ブロックは壊さない）/ 絶望の：倒すと暗闇（残響のシリーズならウォーデン） */
     @SubscribeEvent
     public static void onDeathSpecial(LivingDeathEvent event) {
         if (!(event.getEntity() instanceof Mob mob) || !(mob.level() instanceof ServerLevel sl)) return;
@@ -235,7 +235,17 @@ public final class EliteMobs {
         } else if (a == Affix.EXPLOSIVE) {
             sl.explode(mob, mob.getX(), mob.getY() + 0.5, mob.getZ(), 3.0F, net.minecraft.world.level.Level.ExplosionInteraction.NONE);
         } else if (a == Affix.DESPAIR) {
-            VariantEffects.summonWarden(sl, mob.position());
+            // ウォーデンを呼ぶのは「残響の」シリーズだけ。それ以外は、まわりの人に暗闇と弱体化をまき散らす
+            if (mob instanceof Themed th && th.theme() == Theme.SCULK) {
+                VariantEffects.summonWarden(sl, mob.position());
+            } else {
+                sl.sendParticles(ParticleTypes.SCULK_SOUL, mob.getX(), mob.getY() + 1, mob.getZ(), 40, 1.5, 0.8, 1.5, 0.05);
+                sl.playSound(null, mob.getX(), mob.getY(), mob.getZ(), net.minecraft.sounds.SoundEvents.SCULK_SHRIEKER_SHRIEK, mob.getSoundSource(), 1.0F, 0.8F);
+                for (net.minecraft.world.entity.player.Player pl : sl.getEntitiesOfClass(net.minecraft.world.entity.player.Player.class, mob.getBoundingBox().inflate(6))) {
+                    pl.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 160, 0));
+                    pl.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 160, 0));
+                }
+            }
         }
     }
 
