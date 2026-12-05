@@ -49,35 +49,35 @@ public final class BossDamage {
     }
 
     static {
-        // 格1
+        // 格1：10
         sig("MushroomKingEntity", 10, "SPORE_BURST");
-        // 格2
+        // 格2：15
         sig("IceWitchEntity", 15, "ABSOLUTE_ZERO");
         sig("DarkMageEntity", 15, "ABYSS");
         sig("SkeletonTwinEntity", 15, "WARP_SLAM");
         sig("SkeletonKnightEntity", 15, "PHANTOM");
         sig("GiantFrogEntity", 15, "LEAP");
         sig("KelpieEntity", 15, "BIG_WAVE");
-        // 格3
-        sig("ZombieKingEntity", 20, "HANDS");
-        sig("BladeDragonEntity", 20, "DIVE");
-        sig("WhiteFoxEntity", 20, "PILLAR");
-        sig("WindCatEntity", 20, "AIR_JUMP");
-        sig("EnderSentinelEntity", 20, "COLLAPSE");
-        sig("CreeperMotherEntity", 20, "CHAIN");
-        sig("NightBirdEntity", 20, "DIVE");
-        // 格4
-        sig("ThunderLionEntity", 25, "LIGHTNING");
-        sig("RockGiantEntity", 25, "THROW");
-        sig("FenrirEntity", 25, "POUNCE");
-        sig("IronSpiderEntity", 25, "MAIN_CANNON");
-        sig("MinotaurEntity", 25, "MAGIC_CIRCLE");
-        sig("MinotaurSplitEntity", 25, "MAGIC_CIRCLE");
-        // 格5
-        sig("FallenValkyrieEntity", 30, "PRISON");
-        // 格6（レイド）
-        sig("YggdrasilEntity", 40, "PULSE", "LIGHT_PILLARS");
-        sig("YggdrasilSpiritEntity", 40, "EIGHT");
+        // 格3：25
+        sig("ZombieKingEntity", 25, "HANDS");
+        sig("BladeDragonEntity", 25, "DIVE");
+        sig("WhiteFoxEntity", 25, "PILLAR");
+        sig("WindCatEntity", 25, "AIR_JUMP");
+        sig("EnderSentinelEntity", 25, "COLLAPSE");
+        sig("CreeperMotherEntity", 25, "CHAIN");
+        sig("NightBirdEntity", 25, "DIVE");
+        // 格4：30
+        sig("ThunderLionEntity", 30, "LIGHTNING");
+        sig("RockGiantEntity", 30, "THROW");
+        sig("FenrirEntity", 30, "POUNCE");
+        sig("IronSpiderEntity", 30, "MAIN_CANNON");
+        sig("MinotaurEntity", 30, "MAGIC_CIRCLE");
+        sig("MinotaurSplitEntity", 30, "MAGIC_CIRCLE");
+        // 格5：35
+        sig("FallenValkyrieEntity", 35, "PRISON");
+        // 格6（レイド）：50
+        sig("YggdrasilEntity", 50, "PULSE", "LIGHT_PILLARS");
+        sig("YggdrasilSpiritEntity", 50, "EIGHT");
     }
 
     private static final java.util.Map<Class<?>, java.lang.reflect.Field> ATTACK_FIELD = new java.util.HashMap<>();
