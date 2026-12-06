@@ -58,6 +58,8 @@ import java.util.UUID;
  */
 @EventBusSubscriber(modid = BossConstants.MODID)
 public final class AscendedDragon {
+    /** プレス（紫の円）の固定ダメージ：ユグドラシルと同じ格6 */
+    public static final float PRESS_TRUE_DAMAGE = 50.0F;
     public static final String TAG = "jsnboss_ascended";
     private static final String BARRIER_TAG = "jsnboss_barrier";
     private static final String SHADOW_TAG = "jsnboss_shadow";
@@ -374,10 +376,15 @@ public final class AscendedDragon {
     }
 
     private static void hitPlayers(ServerLevel sl, EnderDragon d, Vec3 at, double r, double h, float dmg, Vec3 push) {
+        hitPlayers(sl, d, at, r, h, dmg, push, false);
+    }
+
+    /** truly：固定ダメージ（防具・エンチャント・耐性などの効果・盾を無視。炎の騎士の蒼炎と同じ種類） */
+    private static void hitPlayers(ServerLevel sl, EnderDragon d, Vec3 at, double r, double h, float dmg, Vec3 push, boolean truly) {
         for (Player p : sl.getEntitiesOfClass(Player.class, new AABB(at.x - r, at.y - h, at.z - r, at.x + r, at.y + h, at.z + r),
                 p -> !p.isSpectator() && !p.isCreative())) {
             if (p.position().multiply(1, 0, 1).distanceTo(at.multiply(1, 0, 1)) > r) continue;
-            if (!p.hurt(d.damageSources().mobAttack(d), dmg)) continue;
+            if (!p.hurt(truly ? com.chigusa.jsnboss.registry.ModDamageTypes.blueFire(sl, d) : d.damageSources().mobAttack(d), dmg)) continue;
             Vec3 out = push != null ? push : p.position().subtract(at).multiply(1, 0, 1).normalize().scale(1.3).add(0, 0.9, 0);
             p.push(out.x, out.y, out.z);
             p.hurtMarked = true;
@@ -444,7 +451,7 @@ public final class AscendedDragon {
             place(d, new Vec3(above.x, y, above.z), face);
             if (y <= st.groundY + 1) {
                 Vec3 at = new Vec3(above.x, st.groundY, above.z);
-                hitPlayers(sl, d, at, 7.0, 5.0, 18.0F, null);
+                hitPlayers(sl, d, at, 7.0, 5.0, PRESS_TRUE_DAMAGE, null, true);   // プレス：格6の固定ダメージ
                 sl.sendParticles(ParticleTypes.EXPLOSION_EMITTER, at.x, at.y + 1, at.z, 1, 0, 0, 0, 0);
                 sl.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, at.x, at.y + 0.5, at.z, 40, 4, 0.3, 4, 0.03);
                 sl.playSound(null, at.x, at.y, at.z, SoundEvents.GENERIC_EXPLODE.value(), SoundSource.HOSTILE, 5.0F, 0.6F);
