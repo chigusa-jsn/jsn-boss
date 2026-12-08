@@ -120,6 +120,8 @@ public final class BossDamage {
         float amount = signatureAmount(b);
         if (amount <= 0) return;
         e.setAmount(amount);
+        // jsn-Craft の防御計算にも「この一撃は軽減しない」と知らせる
+        e.getEntity().getPersistentData().putLong(TRUE_HIT_KEY, e.getEntity().level().getGameTime());
         e.addReductionModifier(DamageContainer.Reduction.ARMOR, (c, red) -> 0);
         e.addReductionModifier(DamageContainer.Reduction.ENCHANTMENTS, (c, red) -> 0);
         e.addReductionModifier(DamageContainer.Reduction.MOB_EFFECTS, (c, red) -> 0);
@@ -138,7 +140,12 @@ public final class BossDamage {
         if (!(e.getEntity() instanceof Player)) return;
         if (bossOf(e.getSource().getEntity(), e.getSource().getDirectEntity()) == null) return;
         e.addReductionModifier(DamageContainer.Reduction.ARMOR, (c, red) -> red * (1 - ARMOR_PIERCE));
+        // jsn-Craft の防御計算にも「ボスの貫通つき」と知らせる（防具強度で減らせる）
+        e.getEntity().getPersistentData().putLong(PIERCE_KEY, e.getEntity().level().getGameTime());
     }
+
+    /** jsn-Craft と共有する目印（その tick の一撃に付く） */
+    public static final String TRUE_HIT_KEY = "jsn_true_hit", PIERCE_KEY = "jsn_boss_pierce";
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onDamage(LivingDamageEvent.Pre e) {
