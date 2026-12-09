@@ -123,6 +123,13 @@ public final class EliteMobs {
         makeElite(mob, Affix.random(rand));
     }
 
+    /** ほかの MOD（jsn-Craft の試練の塔）から：ランダムな特性でエリートにする。できたら true */
+    public static boolean makeRandomElite(Mob mob) {
+        if (!eligible(mob) || affixOf(mob) != null) return false;
+        makeElite(mob, Affix.random(mob.getRandom()));
+        return true;
+    }
+
     public static void makeElite(Mob mob, Affix affix) {
         mob.getPersistentData().putString(KEY, affix.name());
         boolean giant = affix == Affix.GIANT;
