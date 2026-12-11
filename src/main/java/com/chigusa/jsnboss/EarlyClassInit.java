@@ -48,6 +48,7 @@ public final class EarlyClassInit {
         "dungeon.machine.ClockworkMouse", "dungeon.machine.MiniDrone",
         "dungeon.elite.BladeWyvern", "dungeon.elite.BlackwingAttendant", "dungeon.elite.FoxfireMaiden", "dungeon.elite.TreantWarden",
         "dungeon.moon.RegolithWorm", "dungeon.moon.MoonWolf", "dungeon.moon.StarJelly", "dungeon.moon.ShadowRay", "dungeon.moon.MeteorBeetle", "dungeon.moon.MeteorGolem", "dungeon.moon.Stardust", "dungeon.moon.CometKnight", "dungeon.moon.MoonLoot",
+        "dungeon.moon.GlowBat", "dungeon.moon.MoonShade", "dungeon.moon.FrostChild", "dungeon.moon.FrostSpider", "dungeon.moon.CrystalLizard", "dungeon.moon.CrystalGuardian", "dungeon.moon.MoonRabbit",
     };
 
     /** バニラで「生き物じゃない」ため起動時に読み込まれず、後から遅れて読まれがちなもの */

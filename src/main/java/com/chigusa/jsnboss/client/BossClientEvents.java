@@ -40,6 +40,7 @@ public final class BossClientEvents {
                 float scale = com.chigusa.jsnboss.registry.ModDungeon.RENDER_SCALE.getOrDefault(id, 1.0F);
                 event.registerEntityRenderer(type, ctx -> new DungeonMobRenderer(ctx, id, shadow, scale));
             }
+            event.registerEntityRenderer(com.chigusa.jsnboss.registry.ModDungeon.MOON_RABBIT.get(), MoonRabbitRenderer::new);
             // 火の玉・斬撃・火柱はパーティクルで見せるので、モデルは描かない
             event.registerEntityRenderer(ModEntities.KNIGHT_FIREBALL.get(), NoopRenderer::new);
             event.registerEntityRenderer(ModEntities.FLAME_SLASH.get(), NoopRenderer::new);

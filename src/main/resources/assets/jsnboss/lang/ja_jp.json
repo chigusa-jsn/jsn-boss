@@ -628,5 +628,19 @@
   "entity.jsnboss.stardust": "星くず",
   "item.jsnboss.stardust_spawn_egg": "星くずのスポーンエッグ",
   "entity.jsnboss.comet_knight": "彗星の騎士",
-  "item.jsnboss.comet_knight_spawn_egg": "彗星の騎士のスポーンエッグ"
+  "item.jsnboss.comet_knight_spawn_egg": "彗星の騎士のスポーンエッグ",
+  "entity.jsnboss.glow_bat": "光蝙蝠",
+  "item.jsnboss.glow_bat_spawn_egg": "光蝙蝠のスポーンエッグ",
+  "entity.jsnboss.moon_shade": "月影",
+  "item.jsnboss.moon_shade_spawn_egg": "月影のスポーンエッグ",
+  "entity.jsnboss.frost_child": "霜の子",
+  "item.jsnboss.frost_child_spawn_egg": "霜の子のスポーンエッグ",
+  "entity.jsnboss.frost_spider": "霜の蜘蛛",
+  "item.jsnboss.frost_spider_spawn_egg": "霜の蜘蛛のスポーンエッグ",
+  "entity.jsnboss.crystal_lizard": "晶蜥蜴",
+  "item.jsnboss.crystal_lizard_spawn_egg": "晶蜥蜴のスポーンエッグ",
+  "entity.jsnboss.crystal_guardian": "水晶の番人",
+  "item.jsnboss.crystal_guardian_spawn_egg": "水晶の番人のスポーンエッグ",
+  "entity.jsnboss.moon_rabbit": "月うさぎ",
+  "item.jsnboss.moon_rabbit_spawn_egg": "月うさぎのスポーンエッグ"
 }

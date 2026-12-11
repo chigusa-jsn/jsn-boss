@@ -198,6 +198,26 @@ public final class ModDungeon {
     public static final DeferredHolder<EntityType<?>, EntityType<CometKnight>> COMET_KNIGHT =
             mob("comet_knight", CometKnight::new, 0.8F, 2.2F, false, CometKnight::createAttributes, 0xE8ECF4, 0x3A4AB8);
 
+    public static final DeferredHolder<EntityType<?>, EntityType<GlowBat>> GLOW_BAT =
+            mob("glow_bat", GlowBat::new, 0.7F, 0.7F, false, GlowBat::createAttributes, 0x3A3A5A, 0xFFE27A);
+    public static final DeferredHolder<EntityType<?>, EntityType<MoonShade>> MOON_SHADE =
+            mob("moon_shade", MoonShade::new, 0.7F, 2.2F, false, MoonShade::createAttributes, 0x1A1830, 0x7AD8FF);
+    public static final DeferredHolder<EntityType<?>, EntityType<FrostChild>> FROST_CHILD =
+            mob("frost_child", FrostChild::new, 0.6F, 1.3F, false, FrostChild::createAttributes, 0xF0F8FF, 0x5A8AD8);
+    public static final DeferredHolder<EntityType<?>, EntityType<FrostSpider>> FROST_SPIDER =
+            mob("frost_spider", FrostSpider::new, 1.6F, 1.0F, false, FrostSpider::createAttributes, 0xDCEAF6, 0x4AD0FF);
+    public static final DeferredHolder<EntityType<?>, EntityType<CrystalLizard>> CRYSTAL_LIZARD =
+            mob("crystal_lizard", CrystalLizard::new, 0.8F, 0.5F, false, CrystalLizard::createAttributes, 0x4A3A6A, 0xC89AFF);
+    public static final DeferredHolder<EntityType<?>, EntityType<CrystalGuardian>> CRYSTAL_GUARDIAN =
+            mob("crystal_guardian", CrystalGuardian::new, 1.6F, 3.0F, false, CrystalGuardian::createAttributes, 0xD8D4E8, 0xC89AFF);
+
+    /** 月うさぎ（おとなしい。ダンジョンモブではないので TYPES には入れない） */
+    public static final DeferredHolder<EntityType<?>, EntityType<MoonRabbit>> MOON_RABBIT = ENTITY_TYPES.register("moon_rabbit",
+            () -> EntityType.Builder.of(MoonRabbit::new, MobCategory.CREATURE).sized(0.5F, 0.7F).clientTrackingRange(8).build("moon_rabbit"));
+    static {
+        EGGS.add(ITEMS.register("moon_rabbit_spawn_egg", () -> new DeferredSpawnEggItem(MOON_RABBIT, 0xF8F6FF, 0xE04A6A, new Item.Properties())));
+    }
+
     static {
         MID_BAR_COLOR.put("flame_squire", 0xFFFF6A20);
         MID_BAR_COLOR.put("blade_wyvern", 0xFFD080FF);
@@ -240,6 +260,12 @@ public final class ModDungeon {
         RENDER_SCALE.put("shadow_ray", 1.5F);
         RENDER_SCALE.put("stardust", 1.5F);
         TRANSLUCENT.add("star_jelly");
+        TRANSLUCENT.add("moon_shade");
+        MID_BAR_COLOR.put("crystal_guardian", 0xFFC89AFF);
+        RENDER_SCALE.put("crystal_guardian", 1.3F);
+        RENDER_SCALE.put("frost_spider", 1.2F);
+        RENDER_SCALE.put("crystal_lizard", 1.4F);
+        RENDER_SCALE.put("glow_bat", 1.2F);
     }
 
     private static <T extends DungeonMob> DeferredHolder<EntityType<?>, EntityType<T>> mob(
@@ -258,6 +284,7 @@ public final class ModDungeon {
 
     public static void onAttributes(EntityAttributeCreationEvent event) {
         for (var e : TYPES.entrySet()) event.put(e.getValue().get(), ATTRS.get(e.getKey()).get().build());
+        event.put(MOON_RABBIT.get(), MoonRabbit.createAttributes().build());
     }
 
     /** BossSetup から呼んで、このクラスを読み込ませる（ここの登録を有効にする） */

@@ -628,5 +628,19 @@
   "entity.jsnboss.stardust": "Stardust",
   "item.jsnboss.stardust_spawn_egg": "Stardust Spawn Egg",
   "entity.jsnboss.comet_knight": "Comet Knight",
-  "item.jsnboss.comet_knight_spawn_egg": "Comet Knight Spawn Egg"
+  "item.jsnboss.comet_knight_spawn_egg": "Comet Knight Spawn Egg",
+  "entity.jsnboss.glow_bat": "Glow Bat",
+  "item.jsnboss.glow_bat_spawn_egg": "Glow Bat Spawn Egg",
+  "entity.jsnboss.moon_shade": "Moon Shade",
+  "item.jsnboss.moon_shade_spawn_egg": "Moon Shade Spawn Egg",
+  "entity.jsnboss.frost_child": "Frost Child",
+  "item.jsnboss.frost_child_spawn_egg": "Frost Child Spawn Egg",
+  "entity.jsnboss.frost_spider": "Frost Spider",
+  "item.jsnboss.frost_spider_spawn_egg": "Frost Spider Spawn Egg",
+  "entity.jsnboss.crystal_lizard": "Crystal Lizard",
+  "item.jsnboss.crystal_lizard_spawn_egg": "Crystal Lizard Spawn Egg",
+  "entity.jsnboss.crystal_guardian": "Crystal Guardian",
+  "item.jsnboss.crystal_guardian_spawn_egg": "Crystal Guardian Spawn Egg",
+  "entity.jsnboss.moon_rabbit": "Moon Rabbit",
+  "item.jsnboss.moon_rabbit_spawn_egg": "Moon Rabbit Spawn Egg"
 }
