@@ -37,6 +37,8 @@ public class MoonRabbit extends PathfinderMob implements GeoEntity {
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
     private int pounding;
     private int cooldown;
+    /** 月の牧草で仲良くなった飼い主（いなければ null） */
+    private java.util.UUID owner;
 
     public MoonRabbit(EntityType<? extends PathfinderMob> type, Level level) {
         super(type, level);
@@ -68,6 +70,19 @@ public class MoonRabbit extends PathfinderMob implements GeoEntity {
     @Override
     protected InteractionResult mobInteract(Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
+        Item hay = item("moon_hay");
+        if (hay != null && stack.is(hay)) {                             // 月の牧草：ペットになる
+            if (!level().isClientSide) {
+                stack.consume(1, player);
+                owner = player.getUUID();
+                setPersistenceRequired();
+                removeTag(NATURAL_TAG);
+                if (level() instanceof ServerLevel sl) sl.sendParticles(ParticleTypes.HEART, getX(), getY() + 0.8, getZ(), 5, 0.3, 0.3, 0.3, 0);
+                playSound(SoundEvents.RABBIT_AMBIENT, 1.0F, 1.5F);
+                player.displayClientMessage(net.minecraft.network.chat.Component.literal("月うさぎがなついた！"), true);
+            }
+            return InteractionResult.sidedSuccess(level().isClientSide);
+        }
         if (!isRice(stack)) return super.mobInteract(player, hand);
         if (pounding > 0 || cooldown > 0) return InteractionResult.sidedSuccess(level().isClientSide);
         if (!level().isClientSide) {
@@ -87,6 +102,13 @@ public class MoonRabbit extends PathfinderMob implements GeoEntity {
         super.aiStep();
         if (level().isClientSide) return;
         if (cooldown > 0) cooldown--;
+        if (owner != null && pounding == 0 && tickCount % 10 == 0 && level().getPlayerByUUID(owner) instanceof Player o && o.isAlive()) {
+            double d = distanceTo(o);
+            if (d > 20) {
+                teleportTo(o.getX() + random.nextGaussian(), o.getY(), o.getZ() + random.nextGaussian());
+                getNavigation().stop();
+            } else if (d > 5) getNavigation().moveTo(o, 1.3);
+        }
         if (pounding > 0) {
             getNavigation().stop();
             if (pounding == 35 || pounding == 25 || pounding == 15) playSound(SoundEvents.WOOD_HIT, 1.0F, 0.9F);
@@ -95,9 +117,21 @@ public class MoonRabbit extends PathfinderMob implements GeoEntity {
                 if (flour != null) spawnAtLocation(new ItemStack(flour, 2));
                 if (level() instanceof ServerLevel sl) sl.sendParticles(ParticleTypes.HEART, getX(), getY() + 0.8, getZ(), 3, 0.3, 0.2, 0.3, 0);
                 playSound(SoundEvents.RABBIT_JUMP, 1.0F, 1.3F);
-                cooldown = 1200;
+                cooldown = owner != null ? 600 : 1200;              // ペットは30秒に1回
             }
         }
+    }
+
+    @Override
+    public void addAdditionalSaveData(net.minecraft.nbt.CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        if (owner != null) tag.putUUID("Owner", owner);
+    }
+
+    @Override
+    public void readAdditionalSaveData(net.minecraft.nbt.CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        if (tag.hasUUID("Owner")) owner = tag.getUUID("Owner");
     }
 
     @Override
