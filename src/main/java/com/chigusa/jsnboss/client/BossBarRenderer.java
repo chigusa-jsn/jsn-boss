@@ -145,13 +145,18 @@ public final class BossBarRenderer {
         if (STATES.size() > 8) prune(now);
     }
 
-    /** ダンジョンの中ボス用：細い1本のバー（名前は小さめ、HP は右下） */
+    /** 細いバーで何本も持つ月のボス → バー1本ぶんの HP */
+    private static final Map<String, Float> MINI_MULTI = Map.of("gyokuto", 1000.0F, "kaguya", 1000.0F);
+
+    /** ダンジョンの中ボス用：細い1本のバー（名前は小さめ、HP は右下）。月のボスは控えのバーを玉で見せる */
     private static void drawMini(CustomizeGuiOverlayEvent.BossEventProgress event, LerpingBossEvent bar, String boss, int color) {
         long now = Util.getMillis();
-        State st = update(bar, 0, now);
+        Float per = MINI_MULTI.get(boss);
+        int left = per != null ? barsLeft(bar.getOverlay()) : 0;
+        State st = update(bar, left, now);
         GuiGraphics g = event.getGuiGraphics();
         Font font = Minecraft.getInstance().font;
-        int w = 150, h = 4;
+        int w = per != null ? 182 : 150, h = per != null ? 5 : 4;
         int cx = g.guiWidth() / 2;
         int x0 = cx - w / 2, y0 = event.getY();
 
@@ -171,7 +176,16 @@ public final class BossBarRenderer {
             g.fill(x0, by, x0 + fw, by + h, color);
             g.fill(x0, by, x0 + fw, by + 1, lighten(color));
         }
-        float half = barMax(boss, 0, bar);
+        if (now < st.flashUntil) {
+            int a = (int) (200 * (st.flashUntil - now) / 400.0F);
+            g.fill(x0, by, x0 + w, by + h, (Mth.clamp(a, 0, 255) << 24) | 0xFFFFFF);
+        }
+        for (int i = 0; i < left; i++) {                                 // 控えのバー
+            int px = x0 + i * 7, py = by + h + 2;
+            g.fill(px, py, px + 5, py + 5, 0xE0100C0C);
+            g.fill(px + 1, py + 1, px + 4, py + 4, color);
+        }
+        float half = per != null ? per * 0.5F : barMax(boss, 0, bar);
         if (half > 0) {
             float max = half * 2.0F;
             String text = (int) Math.ceil(Mth.clamp(bar.getProgress(), 0, 1) * max) + " / " + Math.round(max);
@@ -181,7 +195,7 @@ public final class BossBarRenderer {
             g.drawString(font, text, -font.width(text), 0, 0xFFF4F0E0);
             g.pose().popPose();
         }
-        event.setIncrement(24);
+        event.setIncrement(per != null ? 28 : 24);
         event.setCanceled(true);
     }
 
