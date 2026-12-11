@@ -470,6 +470,8 @@ public class Kaguya extends DungeonMob {
         MoonLoot.drop(this, "eternal_dew", 2, 4, 1.0F);
         MoonLoot.drop(this, "moonlight_drop", 5, 8, 1.0F);
         MoonLoot.drop(this, "moon_crystal", 3, 5, 1.0F);
+        MoonLoot.drop(this, "moon_folding_screen", 1, 1, 1.0F);
+        MoonLoot.drop(this, "moon_bamboo_lantern", 2, 4, 1.0F);
     }
 
     // ============================================================ 保存

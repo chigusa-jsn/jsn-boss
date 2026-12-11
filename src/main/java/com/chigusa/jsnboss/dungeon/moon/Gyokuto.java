@@ -160,5 +160,7 @@ public class Gyokuto extends DungeonMob {
         MoonLoot.drop(this, "eternal_dew", 1, 2, 1.0F);
         MoonLoot.drop(this, "moonlight_drop", 3, 5, 1.0F);
         MoonLoot.drop(this, "shiratama_flour", 4, 8, 1.0F);
+        MoonLoot.drop(this, "moon_mortar_decor", 1, 1, 1.0F);
+        MoonLoot.drop(this, "moon_rabbit_statue", 1, 2, 1.0F);
     }
 }
