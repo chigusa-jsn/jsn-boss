@@ -1,0 +1,50 @@
+{
+ "format_version": "1.8.0",
+ "animations": {
+  "animation.kaguya_bamboo.idle": {
+   "loop": true,
+   "animation_length": 3.0,
+   "bones": {
+    "stalk": {
+     "rotation": {
+      "0.0": [
+       0,
+       0,
+       -2
+      ],
+      "1.5": [
+       0,
+       0,
+       2
+      ],
+      "3.0": [
+       0,
+       0,
+       -2
+      ]
+     }
+    }
+   }
+  },
+  "animation.kaguya_bamboo.death": {
+   "loop": "hold_on_last_frame",
+   "animation_length": 0.5,
+   "bones": {
+    "stalk": {
+     "rotation": {
+      "0.0": [
+       0,
+       0,
+       0
+      ],
+      "0.5": [
+       0,
+       0,
+       90
+      ]
+     }
+    }
+   }
+  }
+ }
+}

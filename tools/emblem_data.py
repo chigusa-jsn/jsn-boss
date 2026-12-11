@@ -33,6 +33,7 @@ SETS = [
     ('venom', 'giant_frog', None, '毒沼', 'Venom Marsh'),
     ('spore', 'mushroom_king', None, '胞子', 'Spore'),
     ('jade_rabbit', 'gyokuto', None, '玉兎', 'Jade Rabbit'),
+    ('kaguya', 'kaguya', None, '輝夜', 'Kaguya'),
 ]
 
 # 効果の説明（I / II / III）
@@ -60,6 +61,7 @@ JA = {
     'venom': lambda a, b: f'毒が効かない・攻撃で相手に毒 {a}秒',
     'spore': lambda a, b: f'満腹度が減りにくい（{a}秒ごとに満腹度 +1）',
     'jade_rabbit': lambda a, b: f'ジャンプ力 +{a}%・落下ダメージを受けない高さ +{b}',
+    'kaguya': lambda a, b: f'夜と月の上で、{a}秒ごとに体力 1 回復',
 }
 EN = {
     'crimson': lambda a, b: f'Attacks set targets on fire for {a}s; fire damage taken -{b}%',
@@ -85,6 +87,7 @@ EN = {
     'venom': lambda a, b: f'Immune to poison; hits poison for {a}s',
     'spore': lambda a, b: f'Restores 1 hunger every {a}s',
     'jade_rabbit': lambda a, b: f'Jump strength +{a}%, safe fall distance +{b}',
+    'kaguya': lambda a, b: f'At night and on the Moon, heal 1 every {a}s',
 }
 VALS = {
     'crimson': [(2, 30), (3, 50), (4, 70)],
@@ -110,6 +113,7 @@ VALS = {
     'venom': [(2, 0), (3, 0), (4, 0)],
     'spore': [(30, 0), (20, 0), (10, 0)],
     'jade_rabbit': [(15, 2), (25, 4), (35, 6)],
+    'kaguya': [(5, 0), (4, 0), (3, 0)],
 }
 ROMAN = ['I', 'II', 'III']
 

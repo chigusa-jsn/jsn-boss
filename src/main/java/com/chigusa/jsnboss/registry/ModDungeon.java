@@ -220,6 +220,24 @@ public final class ModDungeon {
     public static final DeferredHolder<EntityType<?>, EntityType<Gyokuto>> GYOKUTO =
             mob("gyokuto", Gyokuto::new, 1.6F, 3.4F, false, Gyokuto::createAttributes, 0xF8F6FF, 0xC0304A);
 
+    /** かぐや姫（大きな月の都の祭壇に月の光珠を捧げると降りてくる。呼ぶのは jsn_craft）と、ギミックで出てくるもの */
+    public static final DeferredHolder<EntityType<?>, EntityType<Kaguya>> KAGUYA =
+            mob("kaguya", Kaguya::new, 1.2F, 3.0F, true, Kaguya::createAttributes, 0xF4E8F8, 0x5A3A9A);
+    public static final DeferredHolder<EntityType<?>, EntityType<KaguyaBamboo>> KAGUYA_BAMBOO =
+            mob("kaguya_bamboo", KaguyaBamboo::new, 0.7F, 4.0F, true, KaguyaBamboo::createAttributes, 0xC8FFB0, 0xFFF0A0);
+    public static final DeferredHolder<EntityType<?>, EntityType<MoonEnvoy>> MOON_ENVOY =
+            mob("moon_envoy", MoonEnvoy::new, 1.4F, 2.0F, true, MoonEnvoy::createAttributes, 0xF4F4FF, 0x3A3A7A);
+    public static final DeferredHolder<EntityType<?>, EntityType<KaguyaTreasure>> TREASURE_BOWL =
+            ModDungeon.<KaguyaTreasure>mob("treasure_bowl", (t, l) -> new KaguyaTreasure(t, l, 0), 0.8F, 0.8F, true, KaguyaTreasure::createAttributes, 0x5A5A64, 0xFFE27A);
+    public static final DeferredHolder<EntityType<?>, EntityType<KaguyaTreasure>> TREASURE_BRANCH =
+            ModDungeon.<KaguyaTreasure>mob("treasure_branch", (t, l) -> new KaguyaTreasure(t, l, 1), 0.8F, 0.8F, true, KaguyaTreasure::createAttributes, 0xE0B84A, 0xFFE27A);
+    public static final DeferredHolder<EntityType<?>, EntityType<KaguyaTreasure>> TREASURE_ROBE =
+            ModDungeon.<KaguyaTreasure>mob("treasure_robe", (t, l) -> new KaguyaTreasure(t, l, 2), 0.8F, 0.8F, true, KaguyaTreasure::createAttributes, 0xE8E4DC, 0xFFE27A);
+    public static final DeferredHolder<EntityType<?>, EntityType<KaguyaTreasure>> TREASURE_JEWEL =
+            ModDungeon.<KaguyaTreasure>mob("treasure_jewel", (t, l) -> new KaguyaTreasure(t, l, 3), 0.8F, 0.8F, true, KaguyaTreasure::createAttributes, 0x4AD0FF, 0xFFE27A);
+    public static final DeferredHolder<EntityType<?>, EntityType<KaguyaTreasure>> TREASURE_SHELL =
+            ModDungeon.<KaguyaTreasure>mob("treasure_shell", (t, l) -> new KaguyaTreasure(t, l, 4), 0.8F, 0.8F, true, KaguyaTreasure::createAttributes, 0xF0D8C8, 0xFFE27A);
+
     /** 月うさぎ（おとなしい。ダンジョンモブではないので TYPES には入れない） */
     public static final DeferredHolder<EntityType<?>, EntityType<MoonRabbit>> MOON_RABBIT = ENTITY_TYPES.register("moon_rabbit",
             () -> EntityType.Builder.of(MoonRabbit::new, MobCategory.CREATURE).sized(0.5F, 0.7F).clientTrackingRange(8).build("moon_rabbit"));
@@ -273,6 +291,12 @@ public final class ModDungeon {
         TRANSLUCENT.add("moon_ghost");
         MID_BAR_COLOR.put("gyokuto", 0xFFFF8AB0);
         RENDER_SCALE.put("gyokuto", 1.5F);
+        MID_BAR_COLOR.put("kaguya", 0xFFD08AFF);
+        RENDER_SCALE.put("kaguya", 1.4F);
+        RENDER_SCALE.put("moon_envoy", 1.4F);
+        TRANSLUCENT.add("kaguya");
+        TRANSLUCENT.add("moon_envoy");
+        for (String t : new String[]{"treasure_bowl", "treasure_branch", "treasure_robe", "treasure_jewel", "treasure_shell"}) RENDER_SCALE.put(t, 1.5F);
         MID_BAR_COLOR.put("crystal_guardian", 0xFFC89AFF);
         RENDER_SCALE.put("crystal_guardian", 1.3F);
         RENDER_SCALE.put("frost_spider", 1.2F);

@@ -1,0 +1,113 @@
+{
+ "format_version": "1.8.0",
+ "animations": {
+  "animation.moon_envoy.idle": {
+   "loop": true,
+   "animation_length": 3.0,
+   "bones": {
+    "body": {
+     "position": {
+      "0.0": [
+       0,
+       0,
+       0
+      ],
+      "1.5": [
+       0,
+       0.6,
+       0
+      ],
+      "3.0": [
+       0,
+       0,
+       0
+      ]
+     }
+    },
+    "right_arm": {
+     "rotation": {
+      "0.0": [
+       -30,
+       0,
+       0
+      ],
+      "3.0": [
+       -30,
+       0,
+       0
+      ]
+     }
+    },
+    "left_arm": {
+     "rotation": {
+      "0.0": [
+       -30,
+       0,
+       0
+      ],
+      "3.0": [
+       -30,
+       0,
+       0
+      ]
+     }
+    }
+   }
+  },
+  "animation.moon_envoy.attack_light": {
+   "loop": false,
+   "animation_length": 1.0,
+   "bones": {
+    "right_arm": {
+     "rotation": {
+      "0.0": [
+       -30,
+       0,
+       0
+      ],
+      "0.4": [
+       -150,
+       0,
+       0
+      ],
+      "0.6": [
+       -80,
+       0,
+       0
+      ],
+      "1.0": [
+       -30,
+       0,
+       0
+      ]
+     }
+    }
+   }
+  },
+  "animation.moon_envoy.death": {
+   "loop": "hold_on_last_frame",
+   "animation_length": 1.0,
+   "bones": {
+    "root": {
+     "scale": {
+      "0.0": [
+       1,
+       1,
+       1
+      ],
+      "0.6": [
+       1.15,
+       1.15,
+       1.15
+      ],
+      "1.0": [
+       0.01,
+       0.01,
+       0.01
+      ]
+     }
+    }
+   }
+  }
+ }
+}

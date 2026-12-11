@@ -44,7 +44,8 @@ public final class ModEmblems {
             new EmblemSet("five_dragon", "ascended_dragon", null, "五元竜", "Five-Element Dragon"),
             new EmblemSet("venom", "giant_frog", null, "毒沼", "Venom Marsh"),
             new EmblemSet("spore", "mushroom_king", null, "胞子", "Spore"),
-            new EmblemSet("jade_rabbit", "gyokuto", null, "玉兎", "Jade Rabbit"));
+            new EmblemSet("jade_rabbit", "gyokuto", null, "玉兎", "Jade Rabbit"),
+            new EmblemSet("kaguya", "kaguya", null, "輝夜", "Kaguya"));
 
     public static final Map<String, DeferredItem<Item>> CORES = new LinkedHashMap<>();
     public static final Map<String, DeferredItem<Item>> SHARDS = new LinkedHashMap<>();

@@ -95,6 +95,13 @@ public class EmblemItem extends Item implements ICurioItem {
                 int every = (int) pick(160, 120, 80);
                 if (e.tickCount % every == 0 && e.getHealth() < e.getMaxHealth()) e.heal(2.0F);
             }
+            case "kaguya" -> {
+                // 夜と月の上で、少しずつ回復
+                int every = (int) pick(100, 80, 60);
+                boolean night = !e.level().isDay() || e.level().dimensionTypeRegistration().unwrapKey()
+                        .map(k -> k.location().toString().equals("jsn_craft:moon")).orElse(false);
+                if (night && e.tickCount % every == 0 && e.getHealth() < e.getMaxHealth()) e.heal(1.0F);
+            }
             case "foxfire" -> {
                 // 体力が半分以下のあいだ、ゆっくり回復する
                 if (e.tickCount % 50 == 0 && e.getHealth() <= e.getMaxHealth() * 0.5F) e.heal(1.0F);

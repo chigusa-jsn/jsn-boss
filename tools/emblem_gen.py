@@ -34,6 +34,7 @@ THEMES = {
     'venom':        ('#6F9442', '#D08AFF', '#1A2A0E', 'frog'),
     'spore':        ('#C8703A', '#8FF0E0', '#3A2414', 'mushroom'),
     'jade_rabbit':  ('#F4F2FA', '#FFE27A', '#C0304A', 'rabbit'),
+    'kaguya':       ('#B07AE0', '#FFF4C0', '#2A1A54', 'moon'),
 }
 
 # 7x7 の模様（# = 明るい色、+ = メインの色）
