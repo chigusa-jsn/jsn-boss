@@ -646,5 +646,15 @@
   "entity.jsnboss.rabbit_soldier": "Rabbit Soldier",
   "item.jsnboss.rabbit_soldier_spawn_egg": "Rabbit Soldier Spawn Egg",
   "entity.jsnboss.moon_ghost": "Moon Ghost",
-  "item.jsnboss.moon_ghost_spawn_egg": "Moon Ghost Spawn Egg"
+  "item.jsnboss.moon_ghost_spawn_egg": "Moon Ghost Spawn Egg",
+  "entity.jsnboss.gyokuto": "Gyokuto, the Jade Rabbit",
+  "item.jsnboss.gyokuto_spawn_egg": "Gyokuto, the Jade Rabbit Spawn Egg",
+  "item.jsnboss.jade_rabbit_core": "Jade Rabbit Core",
+  "item.jsnboss.jade_rabbit_shard": "Jade Rabbit Shard",
+  "item.jsnboss.jade_rabbit_emblem_1": "Jade Rabbit Emblem I",
+  "emblem.jsnboss.jade_rabbit.effect_1": "Jump strength +15%, safe fall distance +2",
+  "item.jsnboss.jade_rabbit_emblem_2": "Jade Rabbit Emblem II",
+  "emblem.jsnboss.jade_rabbit.effect_2": "Jump strength +25%, safe fall distance +4",
+  "item.jsnboss.jade_rabbit_emblem_3": "Jade Rabbit Emblem III",
+  "emblem.jsnboss.jade_rabbit.effect_3": "Jump strength +35%, safe fall distance +6"
 }

@@ -126,6 +126,8 @@ public abstract class DungeonMob extends AbstractBoss {
     /** 今出している技（なければ null）と、その技が始まってからの tick */
     protected Move current() { return current; }
     protected int moveTick() { return moveTick; }
+    /** 技の途中の時間を巻き戻す（連続ジャンプなど） */
+    protected void resetMoveTick(int t) { moveTick = t; }
 
     /** 自然に湧いた印（月など）。この印があるモブは、プレイヤーが離れると消える */
     public static final String NATURAL_TAG = "jsn_natural";

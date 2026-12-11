@@ -646,5 +646,15 @@
   "entity.jsnboss.rabbit_soldier": "うさぎ兵",
   "item.jsnboss.rabbit_soldier_spawn_egg": "うさぎ兵のスポーンエッグ",
   "entity.jsnboss.moon_ghost": "月の亡霊",
-  "item.jsnboss.moon_ghost_spawn_egg": "月の亡霊のスポーンエッグ"
+  "item.jsnboss.moon_ghost_spawn_egg": "月の亡霊のスポーンエッグ",
+  "entity.jsnboss.gyokuto": "玉兎",
+  "item.jsnboss.gyokuto_spawn_egg": "玉兎のスポーンエッグ",
+  "item.jsnboss.jade_rabbit_core": "玉兎の核",
+  "item.jsnboss.jade_rabbit_shard": "玉兎の欠片",
+  "item.jsnboss.jade_rabbit_emblem_1": "玉兎の紋章 I",
+  "emblem.jsnboss.jade_rabbit.effect_1": "ジャンプ力 +15%・落下ダメージを受けない高さ +2",
+  "item.jsnboss.jade_rabbit_emblem_2": "玉兎の紋章 II",
+  "emblem.jsnboss.jade_rabbit.effect_2": "ジャンプ力 +25%・落下ダメージを受けない高さ +4",
+  "item.jsnboss.jade_rabbit_emblem_3": "玉兎の紋章 III",
+  "emblem.jsnboss.jade_rabbit.effect_3": "ジャンプ力 +35%・落下ダメージを受けない高さ +6"
 }

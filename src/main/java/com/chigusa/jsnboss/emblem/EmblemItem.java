@@ -53,6 +53,10 @@ public class EmblemItem extends Item implements ICurioItem {
             case "foxfire" -> map.put(Attributes.LUCK, mod(id, 0, rank, AttributeModifier.Operation.ADD_VALUE));
             case "labyrinth" -> map.put(Attributes.ATTACK_SPEED, mod(id, 0, rank * 0.1, AttributeModifier.Operation.ADD_MULTIPLIED_BASE));
             case "gale" -> map.put(Attributes.MOVEMENT_SPEED, mod(id, 0, rank * 0.05, AttributeModifier.Operation.ADD_MULTIPLIED_BASE));
+            case "jade_rabbit" -> {
+                map.put(Attributes.JUMP_STRENGTH, mod(id, 0, pick(0.15, 0.25, 0.35), AttributeModifier.Operation.ADD_MULTIPLIED_BASE));
+                map.put(Attributes.SAFE_FALL_DISTANCE, mod(id, 1, rank * 2.0, AttributeModifier.Operation.ADD_VALUE));
+            }
             case "boulder" -> {
                 map.put(Attributes.ARMOR, mod(id, 0, rank * 2.0, AttributeModifier.Operation.ADD_VALUE));
                 map.put(Attributes.KNOCKBACK_RESISTANCE, mod(id, 1, rank * 0.1, AttributeModifier.Operation.ADD_VALUE));

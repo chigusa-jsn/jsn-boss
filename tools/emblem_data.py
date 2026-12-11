@@ -32,6 +32,7 @@ SETS = [
     ('five_dragon', 'ascended_dragon', None, '五元竜', 'Five-Element Dragon'),
     ('venom', 'giant_frog', None, '毒沼', 'Venom Marsh'),
     ('spore', 'mushroom_king', None, '胞子', 'Spore'),
+    ('jade_rabbit', 'gyokuto', None, '玉兎', 'Jade Rabbit'),
 ]
 
 # 効果の説明（I / II / III）
@@ -58,6 +59,7 @@ JA = {
     'five_dragon': lambda a, b: f'ボスへのダメージ +{a}%',
     'venom': lambda a, b: f'毒が効かない・攻撃で相手に毒 {a}秒',
     'spore': lambda a, b: f'満腹度が減りにくい（{a}秒ごとに満腹度 +1）',
+    'jade_rabbit': lambda a, b: f'ジャンプ力 +{a}%・落下ダメージを受けない高さ +{b}',
 }
 EN = {
     'crimson': lambda a, b: f'Attacks set targets on fire for {a}s; fire damage taken -{b}%',
@@ -82,6 +84,7 @@ EN = {
     'five_dragon': lambda a, b: f'Damage to bosses +{a}%',
     'venom': lambda a, b: f'Immune to poison; hits poison for {a}s',
     'spore': lambda a, b: f'Restores 1 hunger every {a}s',
+    'jade_rabbit': lambda a, b: f'Jump strength +{a}%, safe fall distance +{b}',
 }
 VALS = {
     'crimson': [(2, 30), (3, 50), (4, 70)],
@@ -106,6 +109,7 @@ VALS = {
     'five_dragon': [(10, 0), (20, 0), (30, 0)],
     'venom': [(2, 0), (3, 0), (4, 0)],
     'spore': [(30, 0), (20, 0), (10, 0)],
+    'jade_rabbit': [(15, 2), (25, 4), (35, 6)],
 }
 ROMAN = ['I', 'II', 'III']
 

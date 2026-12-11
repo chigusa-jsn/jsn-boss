@@ -216,6 +216,10 @@ public final class ModDungeon {
     public static final DeferredHolder<EntityType<?>, EntityType<MoonGhost>> MOON_GHOST =
             mob("moon_ghost", MoonGhost::new, 0.7F, 2.0F, false, MoonGhost::createAttributes, 0xC8D0F4, 0x7AD8FF);
 
+    /** 玉兎（月の都のボス。鐘を鳴らすと臼から出てくる。呼ぶのは jsn_craft） */
+    public static final DeferredHolder<EntityType<?>, EntityType<Gyokuto>> GYOKUTO =
+            mob("gyokuto", Gyokuto::new, 1.6F, 3.4F, false, Gyokuto::createAttributes, 0xF8F6FF, 0xC0304A);
+
     /** 月うさぎ（おとなしい。ダンジョンモブではないので TYPES には入れない） */
     public static final DeferredHolder<EntityType<?>, EntityType<MoonRabbit>> MOON_RABBIT = ENTITY_TYPES.register("moon_rabbit",
             () -> EntityType.Builder.of(MoonRabbit::new, MobCategory.CREATURE).sized(0.5F, 0.7F).clientTrackingRange(8).build("moon_rabbit"));
@@ -267,6 +271,8 @@ public final class ModDungeon {
         TRANSLUCENT.add("star_jelly");
         TRANSLUCENT.add("moon_shade");
         TRANSLUCENT.add("moon_ghost");
+        MID_BAR_COLOR.put("gyokuto", 0xFFFF8AB0);
+        RENDER_SCALE.put("gyokuto", 1.5F);
         MID_BAR_COLOR.put("crystal_guardian", 0xFFC89AFF);
         RENDER_SCALE.put("crystal_guardian", 1.3F);
         RENDER_SCALE.put("frost_spider", 1.2F);
