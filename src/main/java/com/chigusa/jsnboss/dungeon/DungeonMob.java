@@ -344,6 +344,22 @@ public abstract class DungeonMob extends AbstractBoss {
         return getTags().contains(NATURAL_TAG);
     }
 
+    /**
+     * ボスの共通部分（AbstractBoss）が「消えない」印をつけてしまうので、自然に湧いたモブだけは自分で消える：
+     * いちばん近いプレイヤーが128ブロックより遠ければすぐ、32ブロックより遠ければときどき
+     */
+    @Override
+    public void checkDespawn() {
+        if (!getTags().contains(NATURAL_TAG)) { super.checkDespawn(); return; }
+        if (level().getDifficulty() == net.minecraft.world.Difficulty.PEACEFUL) { discard(); return; }
+        var p = level().getNearestPlayer(this, -1.0);
+        if (p == null) return;
+        double d = p.distanceToSqr(this);
+        if (d > 128 * 128) discard();
+        else if (d > 32 * 32 && getNoActionTime() > 600 && random.nextInt(800) == 0) discard();
+        else if (d < 32 * 32) setNoActionTime(0);
+    }
+
     // ============================================================ アニメ
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
