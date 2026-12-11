@@ -1,0 +1,237 @@
+{
+ "format_version": "1.12.0",
+ "minecraft:geometry": [
+  {
+   "description": {
+    "identifier": "geometry.shadow_ray",
+    "texture_width": 128,
+    "texture_height": 64,
+    "visible_bounds_width": 6,
+    "visible_bounds_height": 5,
+    "visible_bounds_offset": [
+     0,
+     2,
+     0
+    ]
+   },
+   "bones": [
+    {
+     "name": "root",
+     "pivot": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "name": "body",
+     "pivot": [
+      0,
+      3,
+      0
+     ],
+     "parent": "root",
+     "cubes": [
+      {
+       "origin": [
+        -5,
+        2,
+        -9
+       ],
+       "size": [
+        10,
+        3,
+        15
+       ],
+       "uv": [
+        0,
+        0
+       ]
+      },
+      {
+       "origin": [
+        -4,
+        2,
+        -12
+       ],
+       "size": [
+        2,
+        2,
+        3
+       ],
+       "uv": [
+        93,
+        19
+       ],
+       "rotation": [
+        0,
+        15,
+        0
+       ],
+       "pivot": [
+        -3,
+        3,
+        -10.5
+       ]
+      },
+      {
+       "origin": [
+        2,
+        2,
+        -12
+       ],
+       "size": [
+        2,
+        2,
+        3
+       ],
+       "uv": [
+        104,
+        19
+       ],
+       "rotation": [
+        0,
+        -15,
+        0
+       ],
+       "pivot": [
+        3,
+        3,
+        -10.5
+       ]
+      }
+     ]
+    },
+    {
+     "name": "right_wing",
+     "pivot": [
+      -5,
+      3.5,
+      -1
+     ],
+     "parent": "body",
+     "cubes": [
+      {
+       "origin": [
+        -15,
+        3,
+        -7
+       ],
+       "size": [
+        10,
+        1,
+        11
+       ],
+       "uv": [
+        86,
+        0
+       ]
+      },
+      {
+       "origin": [
+        -21,
+        3,
+        -5
+       ],
+       "size": [
+        6,
+        1,
+        6
+       ],
+       "uv": [
+        43,
+        19
+       ]
+      }
+     ]
+    },
+    {
+     "name": "left_wing",
+     "pivot": [
+      5,
+      3.5,
+      -1
+     ],
+     "parent": "body",
+     "cubes": [
+      {
+       "origin": [
+        5,
+        3,
+        -7
+       ],
+       "size": [
+        10,
+        1,
+        11
+       ],
+       "uv": [
+        0,
+        19
+       ]
+      },
+      {
+       "origin": [
+        15,
+        3,
+        -5
+       ],
+       "size": [
+        6,
+        1,
+        6
+       ],
+       "uv": [
+        68,
+        19
+       ]
+      }
+     ]
+    },
+    {
+     "name": "tail",
+     "pivot": [
+      0,
+      3.5,
+      6
+     ],
+     "parent": "body",
+     "cubes": [
+      {
+       "origin": [
+        -0.5,
+        3,
+        6
+       ],
+       "size": [
+        1,
+        1,
+        16
+       ],
+       "uv": [
+        51,
+        0
+       ]
+      },
+      {
+       "origin": [
+        -1,
+        2.5,
+        20
+       ],
+       "size": [
+        2,
+        2,
+        2
+       ],
+       "uv": [
+        115,
+        19
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

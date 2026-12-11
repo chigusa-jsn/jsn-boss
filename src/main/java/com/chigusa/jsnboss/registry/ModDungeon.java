@@ -12,6 +12,7 @@ import com.chigusa.jsnboss.dungeon.voidset.*;
 import com.chigusa.jsnboss.dungeon.nature.*;
 import com.chigusa.jsnboss.dungeon.machine.*;
 import com.chigusa.jsnboss.dungeon.elite.*;
+import com.chigusa.jsnboss.dungeon.moon.*;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
@@ -179,6 +180,24 @@ public final class ModDungeon {
     public static final DeferredHolder<EntityType<?>, EntityType<TreantWarden>> TREANT_WARDEN =
             mob("treant_warden", TreantWarden::new, 1.5F, 2.9F, false, TreantWarden::createAttributes, 0x6A4A2E, 0x5A9A42);
 
+    // ------------------------------------------------------------ 月（自然に湧く。湧かせるのは jsn_craft）
+    public static final DeferredHolder<EntityType<?>, EntityType<RegolithWorm>> REGOLITH_WORM =
+            mob("regolith_worm", RegolithWorm::new, 1.0F, 0.6F, false, RegolithWorm::createAttributes, 0xA8A8A2, 0x7AC8FF);
+    public static final DeferredHolder<EntityType<?>, EntityType<MoonWolf>> MOON_WOLF =
+            mob("moon_wolf", MoonWolf::new, 1.0F, 1.4F, false, MoonWolf::createAttributes, 0xB8C2CE, 0xFFE27A);
+    public static final DeferredHolder<EntityType<?>, EntityType<StarJelly>> STAR_JELLY =
+            mob("star_jelly", StarJelly::new, 0.8F, 1.0F, false, StarJelly::createAttributes, 0x6A8CFF, 0xFFE27A);
+    public static final DeferredHolder<EntityType<?>, EntityType<ShadowRay>> SHADOW_RAY =
+            mob("shadow_ray", ShadowRay::new, 1.6F, 0.5F, false, ShadowRay::createAttributes, 0x1E2238, 0x7AD8FF);
+    public static final DeferredHolder<EntityType<?>, EntityType<MeteorBeetle>> METEOR_BEETLE =
+            mob("meteor_beetle", MeteorBeetle::new, 0.9F, 0.7F, true, MeteorBeetle::createAttributes, 0x4A4044, 0xFF8A2A);
+    public static final DeferredHolder<EntityType<?>, EntityType<MeteorGolem>> METEOR_GOLEM =
+            mob("meteor_golem", MeteorGolem::new, 1.6F, 3.0F, true, MeteorGolem::createAttributes, 0x3E3436, 0xFF7A1A);
+    public static final DeferredHolder<EntityType<?>, EntityType<Stardust>> STARDUST =
+            mob("stardust", Stardust::new, 0.6F, 0.6F, true, Stardust::createAttributes, 0xFFF4C0, 0xC8A8FF);
+    public static final DeferredHolder<EntityType<?>, EntityType<CometKnight>> COMET_KNIGHT =
+            mob("comet_knight", CometKnight::new, 0.8F, 2.2F, false, CometKnight::createAttributes, 0xE8ECF4, 0x3A4AB8);
+
     static {
         MID_BAR_COLOR.put("flame_squire", 0xFFFF6A20);
         MID_BAR_COLOR.put("blade_wyvern", 0xFFD080FF);
@@ -215,6 +234,12 @@ public final class ModDungeon {
         MID_BAR_COLOR.put("pack_alpha", 0xFFB8D8F0);
         RENDER_SCALE.put("pack_alpha", 1.5F);
         RENDER_SCALE.put("frostfang_bear", 1.3F);
+        MID_BAR_COLOR.put("meteor_golem", 0xFFFF7A1A);
+        RENDER_SCALE.put("meteor_golem", 1.3F);
+        RENDER_SCALE.put("moon_wolf", 1.3F);
+        RENDER_SCALE.put("shadow_ray", 1.5F);
+        RENDER_SCALE.put("stardust", 1.5F);
+        TRANSLUCENT.add("star_jelly");
     }
 
     private static <T extends DungeonMob> DeferredHolder<EntityType<?>, EntityType<T>> mob(

@@ -1,0 +1,207 @@
+{
+ "format_version": "1.8.0",
+ "animations": {
+  "animation.meteor_beetle.idle": {
+   "loop": true,
+   "animation_length": 2.0,
+   "bones": {
+    "body": {
+     "scale": {
+      "0.0": [
+       1,
+       1,
+       1
+      ],
+      "1.0": [
+       1,
+       1.04,
+       1
+      ],
+      "2.0": [
+       1,
+       1,
+       1
+      ]
+     }
+    }
+   }
+  },
+  "animation.meteor_beetle.walk": {
+   "loop": true,
+   "animation_length": 0.4,
+   "bones": {
+    "right_legs": {
+     "rotation": {
+      "0.0": [
+       0,
+       15,
+       0
+      ],
+      "0.2": [
+       0,
+       -15,
+       0
+      ],
+      "0.4": [
+       0,
+       15,
+       0
+      ]
+     }
+    },
+    "left_legs": {
+     "rotation": {
+      "0.0": [
+       0,
+       -15,
+       0
+      ],
+      "0.2": [
+       0,
+       15,
+       0
+      ],
+      "0.4": [
+       0,
+       -15,
+       0
+      ]
+     }
+    },
+    "body": {
+     "rotation": {
+      "0.0": [
+       0,
+       3,
+       0
+      ],
+      "0.2": [
+       0,
+       -3,
+       0
+      ],
+      "0.4": [
+       0,
+       3,
+       0
+      ]
+     }
+    }
+   }
+  },
+  "animation.meteor_beetle.attack_ram": {
+   "loop": false,
+   "animation_length": 1.0,
+   "bones": {
+    "body": {
+     "rotation": {
+      "0.0": [
+       0,
+       0,
+       0
+      ],
+      "0.4": [
+       15,
+       0,
+       0
+      ],
+      "0.5": [
+       -10,
+       0,
+       0
+      ],
+      "1.0": [
+       0,
+       0,
+       0
+      ]
+     },
+     "position": {
+      "0.0": [
+       0,
+       0,
+       0
+      ],
+      "0.4": [
+       0,
+       0,
+       2
+      ],
+      "0.5": [
+       0,
+       0,
+       -3
+      ],
+      "1.0": [
+       0,
+       0,
+       0
+      ]
+     }
+    }
+   }
+  },
+  "animation.meteor_beetle.attack_burst": {
+   "loop": false,
+   "animation_length": 1.4,
+   "bones": {
+    "body": {
+     "scale": {
+      "0.0": [
+       1,
+       1,
+       1
+      ],
+      "0.9": [
+       1.25,
+       1.25,
+       1.25
+      ],
+      "1.0": [
+       0.9,
+       0.9,
+       0.9
+      ],
+      "1.4": [
+       1,
+       1,
+       1
+      ]
+     }
+    }
+   }
+  },
+  "animation.meteor_beetle.death": {
+   "loop": "hold_on_last_frame",
+   "animation_length": 1.0,
+   "bones": {
+    "root": {
+     "rotation": {
+      "0.0": [
+       0,
+       0,
+       0
+      ],
+      "0.6": [
+       0,
+       0,
+       180
+      ]
+     },
+     "position": {
+      "0.0": [
+       0,
+       0,
+       0
+      ],
+      "0.6": [
+       0,
+       6,
+       0
+      ]
+     }
+    }
+   }
+  }
+ }
+}

@@ -612,5 +612,21 @@
   "item.jsnboss.spore_emblem_2": "胞子の紋章 II",
   "emblem.jsnboss.spore.effect_2": "満腹度が減りにくい（20秒ごとに満腹度 +1）",
   "item.jsnboss.spore_emblem_3": "胞子の紋章 III",
-  "emblem.jsnboss.spore.effect_3": "満腹度が減りにくい（10秒ごとに満腹度 +1）"
+  "emblem.jsnboss.spore.effect_3": "満腹度が減りにくい（10秒ごとに満腹度 +1）",
+  "entity.jsnboss.regolith_worm": "レゴリスワーム",
+  "item.jsnboss.regolith_worm_spawn_egg": "レゴリスワームのスポーンエッグ",
+  "entity.jsnboss.moon_wolf": "月狼",
+  "item.jsnboss.moon_wolf_spawn_egg": "月狼のスポーンエッグ",
+  "entity.jsnboss.star_jelly": "星海月",
+  "item.jsnboss.star_jelly_spawn_egg": "星海月のスポーンエッグ",
+  "entity.jsnboss.shadow_ray": "影鱏",
+  "item.jsnboss.shadow_ray_spawn_egg": "影鱏のスポーンエッグ",
+  "entity.jsnboss.meteor_beetle": "隕石虫",
+  "item.jsnboss.meteor_beetle_spawn_egg": "隕石虫のスポーンエッグ",
+  "entity.jsnboss.meteor_golem": "隕石ゴーレム",
+  "item.jsnboss.meteor_golem_spawn_egg": "隕石ゴーレムのスポーンエッグ",
+  "entity.jsnboss.stardust": "星くず",
+  "item.jsnboss.stardust_spawn_egg": "星くずのスポーンエッグ",
+  "entity.jsnboss.comet_knight": "彗星の騎士",
+  "item.jsnboss.comet_knight_spawn_egg": "彗星の騎士のスポーンエッグ"
 }

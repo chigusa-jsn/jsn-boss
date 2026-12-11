@@ -123,6 +123,13 @@ public abstract class DungeonMob extends AbstractBoss {
 
     public boolean isAttacking() { return current != null; }
 
+    /** 今出している技（なければ null）と、その技が始まってからの tick */
+    protected Move current() { return current; }
+    protected int moveTick() { return moveTick; }
+
+    /** 自然に湧いた印（月など）。この印があるモブは、プレイヤーが離れると消える */
+    public static final String NATURAL_TAG = "jsn_natural";
+
     @Override
     protected void registerGoals() {
         this.goalSelector.addGoal(0, new FloatGoal(this));
@@ -332,7 +339,7 @@ public abstract class DungeonMob extends AbstractBoss {
 
     @Override
     public boolean removeWhenFarAway(double distance) {
-        return false;
+        return getTags().contains(NATURAL_TAG);
     }
 
     // ============================================================ アニメ

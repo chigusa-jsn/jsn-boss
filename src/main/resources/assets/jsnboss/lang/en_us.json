@@ -612,5 +612,21 @@
   "item.jsnboss.spore_emblem_2": "Spore Emblem II",
   "emblem.jsnboss.spore.effect_2": "Restores 1 hunger every 20s",
   "item.jsnboss.spore_emblem_3": "Spore Emblem III",
-  "emblem.jsnboss.spore.effect_3": "Restores 1 hunger every 10s"
+  "emblem.jsnboss.spore.effect_3": "Restores 1 hunger every 10s",
+  "entity.jsnboss.regolith_worm": "Regolith Worm",
+  "item.jsnboss.regolith_worm_spawn_egg": "Regolith Worm Spawn Egg",
+  "entity.jsnboss.moon_wolf": "Moon Wolf",
+  "item.jsnboss.moon_wolf_spawn_egg": "Moon Wolf Spawn Egg",
+  "entity.jsnboss.star_jelly": "Star Jelly",
+  "item.jsnboss.star_jelly_spawn_egg": "Star Jelly Spawn Egg",
+  "entity.jsnboss.shadow_ray": "Shadow Ray",
+  "item.jsnboss.shadow_ray_spawn_egg": "Shadow Ray Spawn Egg",
+  "entity.jsnboss.meteor_beetle": "Meteor Beetle",
+  "item.jsnboss.meteor_beetle_spawn_egg": "Meteor Beetle Spawn Egg",
+  "entity.jsnboss.meteor_golem": "Meteor Golem",
+  "item.jsnboss.meteor_golem_spawn_egg": "Meteor Golem Spawn Egg",
+  "entity.jsnboss.stardust": "Stardust",
+  "item.jsnboss.stardust_spawn_egg": "Stardust Spawn Egg",
+  "entity.jsnboss.comet_knight": "Comet Knight",
+  "item.jsnboss.comet_knight_spawn_egg": "Comet Knight Spawn Egg"
 }
