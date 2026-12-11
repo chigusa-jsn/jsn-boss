@@ -642,5 +642,9 @@
   "entity.jsnboss.crystal_guardian": "Crystal Guardian",
   "item.jsnboss.crystal_guardian_spawn_egg": "Crystal Guardian Spawn Egg",
   "entity.jsnboss.moon_rabbit": "Moon Rabbit",
-  "item.jsnboss.moon_rabbit_spawn_egg": "Moon Rabbit Spawn Egg"
+  "item.jsnboss.moon_rabbit_spawn_egg": "Moon Rabbit Spawn Egg",
+  "entity.jsnboss.rabbit_soldier": "Rabbit Soldier",
+  "item.jsnboss.rabbit_soldier_spawn_egg": "Rabbit Soldier Spawn Egg",
+  "entity.jsnboss.moon_ghost": "Moon Ghost",
+  "item.jsnboss.moon_ghost_spawn_egg": "Moon Ghost Spawn Egg"
 }

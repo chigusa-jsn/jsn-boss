@@ -642,5 +642,9 @@
   "entity.jsnboss.crystal_guardian": "水晶の番人",
   "item.jsnboss.crystal_guardian_spawn_egg": "水晶の番人のスポーンエッグ",
   "entity.jsnboss.moon_rabbit": "月うさぎ",
-  "item.jsnboss.moon_rabbit_spawn_egg": "月うさぎのスポーンエッグ"
+  "item.jsnboss.moon_rabbit_spawn_egg": "月うさぎのスポーンエッグ",
+  "entity.jsnboss.rabbit_soldier": "うさぎ兵",
+  "item.jsnboss.rabbit_soldier_spawn_egg": "うさぎ兵のスポーンエッグ",
+  "entity.jsnboss.moon_ghost": "月の亡霊",
+  "item.jsnboss.moon_ghost_spawn_egg": "月の亡霊のスポーンエッグ"
 }

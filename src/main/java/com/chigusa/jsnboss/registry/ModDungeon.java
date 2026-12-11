@@ -211,6 +211,11 @@ public final class ModDungeon {
     public static final DeferredHolder<EntityType<?>, EntityType<CrystalGuardian>> CRYSTAL_GUARDIAN =
             mob("crystal_guardian", CrystalGuardian::new, 1.6F, 3.0F, false, CrystalGuardian::createAttributes, 0xD8D4E8, 0xC89AFF);
 
+    public static final DeferredHolder<EntityType<?>, EntityType<RabbitSoldier>> RABBIT_SOLDIER =
+            mob("rabbit_soldier", RabbitSoldier::new, 0.7F, 2.0F, false, RabbitSoldier::createAttributes, 0xF4F2FA, 0xC0304A);
+    public static final DeferredHolder<EntityType<?>, EntityType<MoonGhost>> MOON_GHOST =
+            mob("moon_ghost", MoonGhost::new, 0.7F, 2.0F, false, MoonGhost::createAttributes, 0xC8D0F4, 0x7AD8FF);
+
     /** 月うさぎ（おとなしい。ダンジョンモブではないので TYPES には入れない） */
     public static final DeferredHolder<EntityType<?>, EntityType<MoonRabbit>> MOON_RABBIT = ENTITY_TYPES.register("moon_rabbit",
             () -> EntityType.Builder.of(MoonRabbit::new, MobCategory.CREATURE).sized(0.5F, 0.7F).clientTrackingRange(8).build("moon_rabbit"));
@@ -261,6 +266,7 @@ public final class ModDungeon {
         RENDER_SCALE.put("stardust", 1.5F);
         TRANSLUCENT.add("star_jelly");
         TRANSLUCENT.add("moon_shade");
+        TRANSLUCENT.add("moon_ghost");
         MID_BAR_COLOR.put("crystal_guardian", 0xFFC89AFF);
         RENDER_SCALE.put("crystal_guardian", 1.3F);
         RENDER_SCALE.put("frost_spider", 1.2F);
