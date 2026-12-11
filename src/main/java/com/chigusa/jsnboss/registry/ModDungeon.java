@@ -289,9 +289,7 @@ public final class ModDungeon {
         TRANSLUCENT.add("star_jelly");
         TRANSLUCENT.add("moon_shade");
         TRANSLUCENT.add("moon_ghost");
-        MID_BAR_COLOR.put("gyokuto", 0xFFFF8AB0);
         RENDER_SCALE.put("gyokuto", 1.5F);
-        MID_BAR_COLOR.put("kaguya", 0xFFD08AFF);
         RENDER_SCALE.put("kaguya", 1.4F);
         RENDER_SCALE.put("moon_envoy", 1.4F);
         TRANSLUCENT.add("kaguya");

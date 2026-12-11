@@ -48,6 +48,8 @@ public final class BossBarRenderer {
         STAGES.put("minotaur", 2);
         STAGES.put("ascended_dragon", 3);
         STAGES.put("yggdrasil", 3);
+        STAGES.put("gyokuto", 3);   // 月のボス：1000×3本
+        STAGES.put("kaguya", 4);    // 1000×4本
     }
 
     private static final int TEX_W = 512, TEX_H = 64;
@@ -253,7 +255,7 @@ public final class BossBarRenderer {
         // 2体・3体で1本のバー（体力の合計）と、合体・分裂のあとのバー
         if (boss.equals("skeleton_twins")) return left >= 2 ? 2000.0F : 1000.0F;
         if (boss.equals("minotaur")) return 1200.0F;
-        if (boss.equals("fallen_valkyrie")) return 1000.0F;
+        if (boss.equals("fallen_valkyrie") || boss.equals("gyokuto") || boss.equals("kaguya")) return 1000.0F;
         if (boss.equals("ascended_dragon")) return com.chigusa.jsnboss.dragon.AscendedDragon.MAX_HP / 3;
         long now = Util.getMillis();
         float[] c = MAX_CACHE.get(bar.getId());

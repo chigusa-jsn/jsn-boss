@@ -1710,6 +1710,101 @@ def pip_dragon(bd, p):
     bd.polygon([(24, 10), (34, 30), (24, 26), (14, 30)], fill=p["accent"])
 
 
+# ============================================================ 玉兎（月の都）
+def gy_pal(stage):
+    if stage == 0:
+        return pal("#3a2a3a", "#f4f0f8", "#0c080c", (255, 226, 122, 170), "#100c14", "#3a2a44",
+                   "#fff8e0", "#c0304a", "#fff0f6", "#e88ab4", "#ffffff", empty="#120c12")
+    if stage == 1:
+        return pal("#3a1a2a", "#f8e0ec", "#0c0408", (255, 170, 200, 190), "#14080e", "#4a1a30",
+                   "#fff4f8", "#c0304a", "#ffb0cc", "#c0305a", "#fff4f8", empty="#140810")
+    return pal("#3a1414", "#ffd8d8", "#0c0404", (255, 110, 120, 220), "#140606", "#4a1414",
+               "#fff0f0", "#ffe27a", "#ff8a9a", "#a01a30", "#fff0f2", empty="#140808")
+
+
+def gy_emblem(c, p, stage):
+    cx, cy, _ = EMB
+    # うさぎの顔と長い耳、うしろに満月、前に杵
+    c.circle(cx, cy, 10.5, fill=(255, 238, 170, 120))
+    for sg in (-1, 1):
+        ear = [(cx + sg * 1.2, cy - 3), (cx + sg * 3.4, cy - 13.5), (cx + sg * 5.6, cy - 12.8), (cx + sg * 4.6, cy - 2.5)]
+        c.poly(ear, (248, 246, 255, 255), outline=p["edge"], width=0.4)
+        c.poly([(cx + sg * 2.4, cy - 4), (cx + sg * 3.8, cy - 11.5), (cx + sg * 4.6, cy - 11), (cx + sg * 3.8, cy - 3.8)], (255, 190, 210, 255))
+    c.circle(cx, cy + 2.5, 6.5, fill=(248, 246, 255, 255), outline=p["edge"], width=0.4)
+    for sg in (-1, 1):
+        c.circle(cx + sg * 2.6, cy + 1.6, 0.95, fill=(224, 60, 90, 255))
+        c.circle(cx + sg * 4.0, cy + 4.0, 0.9, fill=(255, 176, 200, 255))
+    c.line([(cx - 0.7, cy + 4.2), (cx, cy + 4.9), (cx + 0.7, cy + 4.2)], (180, 90, 110, 255), 0.35)
+    # 杵
+    c.line([(cx + 4, cy + 10), (cx + 11, cy - 2)], (154, 122, 82, 255), 1.2)
+    c.poly([(cx + 8.6, cy - 5.5), (cx + 13.6, cy - 2.6), (cx + 12.0, cy + 0.2), (cx + 7.0, cy - 2.7)], (186, 150, 100, 255), outline=p["edge"], width=0.3)
+
+
+def gy_front(c, p, stage):
+    rnd = random.Random(71)
+    # お餅（白い玉）と、小さな星
+    for (x, y) in ((206, 4.5), (214, 3.6), (222, 4.8), (212, 28.4), (220, 28.8)):
+        c.circle(x, y, 2.0, fill=(252, 250, 246, 255), outline=p["edge"], width=0.3)
+    for _ in range(8 + stage * 4):
+        x = rnd.uniform(60, 200); y = rnd.choice([rnd.uniform(3, 6.5), rnd.uniform(27, 30)])
+        if 80 < x < 190 and y < 8:
+            continue
+        c.circle(x, y, rnd.uniform(0.35, 0.7), fill=mix(p["glow"], (0, 0, 0, 0), 0.1))
+
+
+def pip_mochi(bd, p):
+    pip_orb(bd, p)
+    bd.ellipse([15, 18, 33, 32], fill=(252, 250, 246, 235))
+
+
+# ============================================================ かぐや姫（月の都）
+def kg_pal(stage):
+    pals = [
+        pal("#2a1a4a", "#e8dcff", "#06040e", (200, 170, 255, 170), "#0a0814", "#2a1a4a",
+            "#fff8e0", "#ffe27a", "#d8b8ff", "#7a4ad0", "#f8f0ff", empty="#0c0a16"),
+        pal("#1a2a4a", "#dceaff", "#04060e", (150, 210, 255, 180), "#080c16", "#1a2a4a",
+            "#fff8e0", "#ffe27a", "#b8dcff", "#3a6ad0", "#f0f8ff", empty="#0a0c16"),
+        pal("#3a2a10", "#fff0c8", "#0c0804", (255, 226, 122, 200), "#140e06", "#4a3410",
+            "#fffaf0", "#ffffff", "#ffe8a0", "#c0902a", "#fffaf0", empty="#140e08"),
+        pal("#4a1a3a", "#ffe0f4", "#0e040a", (255, 150, 220, 220), "#16060e", "#5a1a44",
+            "#fff4fa", "#ffe27a", "#ffb0e0", "#c03a8a", "#fff4fa", empty="#16080e"),
+    ]
+    return pals[stage]
+
+
+def kg_emblem(c, p, stage):
+    cx, cy, _ = EMB
+    # 三日月と、光る竹
+    c.circle(cx, cy, 10.5, fill=(255, 238, 170, 255), outline=p["edge"], width=0.4)
+    c.circle(cx + 5.0, cy - 3.0, 8.6, fill=p["bg2"])
+    for i, x in enumerate((cx - 7.0, cx - 4.0, cx - 1.0)):
+        top = cy - 11 + i * 1.6
+        c.rrect((x - 1.1, top, x + 1.1, cy + 11), 0.6, fill=(200, 255, 176, 255), outline=p["edge"], width=0.25)
+        for k in range(1, 4):
+            yy = top + (cy + 11 - top) * k / 4
+            c.line([(x - 1.2, yy), (x + 1.2, yy)], (255, 240, 160, 255), 0.35)
+    for (x, y, r) in ((cx + 6.5, cy + 5.5, 1.4), (cx + 8.5, cy + 1.5, 0.9), (cx + 4.5, cy + 8.5, 0.8)):
+        c.poly(star_pts(x, y, r, r * 0.45, 4), (255, 255, 255, 255))
+
+
+def kg_front(c, p, stage):
+    rnd = random.Random(97)
+    # 竹の葉と星
+    for (x, y, ang) in ((210, 4.5, 0.3), (220, 3.8, -0.2), (216, 28.4, 0.2)):
+        c.poly(leaf_pts(x, y, ang, 9, 2.2), (138, 224, 154, 255), outline=p["edge"], width=0.3)
+    for _ in range(10 + stage * 4):
+        x = rnd.uniform(40, 234); y = rnd.choice([rnd.uniform(3, 7), rnd.uniform(26.5, 30.5)])
+        if 80 < x < 190 and y < 8:
+            continue
+        c.poly(star_pts(x, y, rnd.uniform(0.6, 1.1), 0.3, 4), mix(p["glow"], (255, 255, 255, 255), 0.4))
+
+
+def pip_crescent(bd, p):
+    pip_orb(bd, p)
+    bd.ellipse([12, 12, 34, 34], fill=(255, 238, 170, 240))
+    bd.ellipse([18, 9, 38, 31], fill=mix(p["fill_bot"], p["fill_hi"], 0.5))
+
+
 BOSSES = {
     "fire_knight": (2, fk_pal, dict(emblem_fn=fk_emblem, orn_back=fk_back, orn_front=fk_front, pip_fn=pip_ember)),
     "ice_witch": (2, iw_pal, dict(emblem_fn=iw_emblem, orn_back=iw_back, orn_front=iw_front, pip_fn=pip_ice)),
@@ -1733,6 +1828,8 @@ BOSSES = {
     "mushroom_king": (2, mk_pal, dict(emblem_fn=mk_emblem, orn_front=mk_front, pip_fn=pip_spore)),
     "giant_frog": (2, gf_pal, dict(emblem_fn=gf_emblem, orn_front=gf_front, pip_fn=pip_drop)),
     "kelpie": (2, kp_pal, dict(emblem_fn=kp_emblem, orn_front=kp_front, pip_fn=pip_bubble)),
+    "gyokuto": (3, gy_pal, dict(emblem_fn=gy_emblem, orn_front=gy_front, pip_fn=pip_mochi)),
+    "kaguya": (4, kg_pal, dict(emblem_fn=kg_emblem, orn_front=kg_front, pip_fn=pip_crescent)),
     "yggdrasil": (3, yg_pal, dict(emblem_fn=yg_emblem, orn_back=yg_back, orn_front=yg_front, plate_fn=yg_plate, ring_fn=yg_ring, pip_fn=pip_seed)),
 }
 
