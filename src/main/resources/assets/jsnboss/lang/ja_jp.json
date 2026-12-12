@@ -708,5 +708,13 @@
   "entity.jsnboss.candelabra": "燭台",
   "item.jsnboss.candelabra_spawn_egg": "燭台のスポーンエッグ",
   "entity.jsnboss.void_crystal": "虚空の結晶",
-  "item.jsnboss.void_crystal_spawn_egg": "虚空の結晶のスポーンエッグ"
+  "item.jsnboss.void_crystal_spawn_egg": "虚空の結晶のスポーンエッグ",
+  "entity.jsnboss.withered_root": "枯れの根",
+  "item.jsnboss.withered_root_spawn_egg": "枯れの根のスポーンエッグ",
+  "entity.jsnboss.sprout": "世界樹の芽",
+  "item.jsnboss.sprout_spawn_egg": "世界樹の芽のスポーンエッグ",
+  "entity.jsnboss.white_flower": "白い花",
+  "item.jsnboss.white_flower_spawn_egg": "白い花のスポーンエッグ",
+  "entity.jsnboss.element_crystal": "属性の結晶",
+  "item.jsnboss.element_crystal_spawn_egg": "属性の結晶のスポーンエッグ"
 }

@@ -247,6 +247,53 @@ def void_crystal():
         {"crystal": ("#5a1a8a", "#c080ff", "#2a0848")}, glow=("crystal",))
 
 
+
+@part
+def withered_root():
+    def ex(m, mat, tag, face, rect):
+        fx, fy, fw, fh = rect
+        if mat == "bark" and face != "down":
+            for k in range(0, fw, 2):
+                for y in range(fh): 
+                    if (y + k) % 5 == 0: m.put(fx + k, fy + y, hexc("#1a1410"))
+        if mat == "rot":
+            for k in range(0, fw, 3): m.put(fx + k, fy + (k * 7) % max(1, fh), hexc("#c060ff"), glow=True)
+    simple("withered_root", 128, 64, 615, [
+        ("roots", [0, 0, 0], [B([-6, 0, -6], [12, 2, 12], "rot", "base"), B([-3, 2, -3], [6, 10, 6], "bark", "trunk", [0, 0, 8]),
+                             B([-2, 10, -4], [4, 8, 4], "bark", "bend", [20, 0, -10]), B([-1, 16, -6], [2, 6, 2], "bark", "tip", [40, 0, 0]),
+                             B([2, 1, -1], [6, 2, 2], "bark", "side1", [0, 30, 20]), B([-8, 1, 0], [6, 2, 2], "bark", "side2", [0, -20, -20])])],
+        {"bark": ("#3a2a22", "#5a4436", "#1a120e"), "rot": ("#2a1a30", "#4a2a5a", "#120818")}, glow=(), extra=ex)
+
+
+@part
+def sprout():
+    simple("sprout", 64, 64, 616, [
+        ("sprout", [0, 0, 0], [B([-3, 0, -3], [6, 1, 6], "soil", "soil"), B([-1, 1, -1], [2, 7, 2], "stem", "stem"),
+                               B([1, 6, -1], [5, 1, 3], "leaf", "leafR", [0, 0, -20]), B([-6, 5, -2], [5, 1, 3], "leaf", "leafL", [0, 0, 20]),
+                               B([-1, 8, -1], [2, 2, 2], "bud", "bud")])],
+        {"soil": ("#4a3424", "#6a4c34", "#2a1c12"), "stem": ("#5aa040", "#8ad060", "#2a6020"), "leaf": ("#70c050", "#a8f080", "#3a7a28"),
+         "bud": ("#ff9a3a", "#ffe0a0", "#c05010")}, glow=("bud",))
+
+
+@part
+def white_flower():
+    simple("white_flower", 64, 64, 617, [
+        ("flower", [0, 0, 0], [B([-1, 0, -1], [2, 10, 2], "stem", "stem"), B([-1, 4, -1], [4, 1, 2], "stem", "leaf"),
+                               B([-4, 10, -4], [8, 2, 8], "petal", "petals"), B([-3, 12, -3], [6, 1, 6], "petal", "inner"),
+                               B([-1, 12, -1], [2, 2, 2], "core", "core")])],
+        {"stem": ("#5aa040", "#8ad060", "#2a6020"), "petal": ("#f4f4ff", "#ffffff", "#c8c8e0"), "core": ("#ffd75a", "#fff4b0", "#c09020")},
+        glow=("petal", "core"))
+
+
+@part
+def element_crystal():
+    simple("element_crystal", 64, 64, 618, [
+        ("crystal", [0, 6, 0], [B([-2, 2, -2], [4, 10, 4], "crystal", "core", [0, 45, 0]), B([-1, 0, -1], [2, 2, 2], "crystal", "tipb", [0, 45, 0]),
+                                B([-1, 12, -1], [2, 3, 2], "crystal", "tipt", [0, 45, 0])]),
+        ("base", [0, 0, 0], [B([-4, 0, -4], [8, 1, 8], "stone", "base")])],
+        {"crystal": ("#d8e8ff", "#ffffff", "#8aa0c8"), "stone": ("#5a5a64", "#8a8a96", "#2a2a30")}, glow=("crystal",))
+
+
 if __name__ == "__main__":
     names = sys.argv[1:]
     for f in ALL:

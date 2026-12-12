@@ -708,5 +708,13 @@
   "entity.jsnboss.candelabra": "Candelabra",
   "item.jsnboss.candelabra_spawn_egg": "Candelabra Spawn Egg",
   "entity.jsnboss.void_crystal": "Void Crystal",
-  "item.jsnboss.void_crystal_spawn_egg": "Void Crystal Spawn Egg"
+  "item.jsnboss.void_crystal_spawn_egg": "Void Crystal Spawn Egg",
+  "entity.jsnboss.withered_root": "Withered Root",
+  "item.jsnboss.withered_root_spawn_egg": "Withered Root Spawn Egg",
+  "entity.jsnboss.sprout": "World Tree Sprout",
+  "item.jsnboss.sprout_spawn_egg": "World Tree Sprout Spawn Egg",
+  "entity.jsnboss.white_flower": "White Flower",
+  "item.jsnboss.white_flower_spawn_egg": "White Flower Spawn Egg",
+  "entity.jsnboss.element_crystal": "Element Crystal",
+  "item.jsnboss.element_crystal_spawn_egg": "Element Crystal Spawn Egg"
 }

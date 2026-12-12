@@ -1,0 +1,55 @@
+{
+ "format_version": "1.8.0",
+ "animations": {
+  "animation.sprout.idle": {
+   "loop": true,
+   "animation_length": 1.0,
+   "bones": {
+    "sprout": {
+     "scale": {
+      "0.0": [
+       1,
+       1,
+       1
+      ],
+      "0.5": [
+       1.1,
+       1.15,
+       1.1
+      ],
+      "1.0": [
+       1,
+       1,
+       1
+      ]
+     }
+    }
+   }
+  },
+  "animation.sprout.death": {
+   "loop": "hold_on_last_frame",
+   "animation_length": 0.4,
+   "bones": {
+    "root": {
+     "scale": {
+      "0.0": [
+       1,
+       1,
+       1
+      ],
+      "0.24": [
+       1.15,
+       1.15,
+       1.15
+      ],
+      "0.4": [
+       0.01,
+       0.01,
+       0.01
+      ]
+     }
+    }
+   }
+  }
+ }
+}

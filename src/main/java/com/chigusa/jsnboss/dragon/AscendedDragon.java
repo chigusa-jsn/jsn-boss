@@ -39,6 +39,7 @@ import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent;
 import net.neoforged.neoforge.event.entity.EntityMobGriefingEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
+import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
 import org.joml.Vector3f;
 
@@ -55,7 +56,12 @@ import java.util.UUID;
  *  第2形態（1/3 まで）：首3本（＋炎・氷）。炎の息・氷の息。形態が変わるとクリスタルが一部復活
  *  第3形態：首5本（＋雷・星）。落雷の列・星の光。台に降りると「五元の咆哮」
  * 地形は壊さない（突っ込んだときのブロック破壊も止める）。
- */
+ * ギミック（第1形態）虚空の裂け目：みんなの近くに裂け目が3つ開き、まわりを吸いこむ。裂け目の中に2秒立つと閉じる。
+ *   12秒以内に全部閉じると、ドラゴンが裂け目に引きずりこまれて地面近くで動けなくなる。開いたままだと爆発して回復。
+ * ギミック（第2形態）墜落：突撃が黒曜石の柱にぶつかると、ドラゴンが墜落して動けなくなる（柱の陰に隠れて誘う）。
+ * ギミック（第3形態）五つの封印石：島に5色の封印石が現れる。石の上に2.5秒立つと、その色の首の技が止まる。
+ *   40秒以内に5つとも封印すると墜落して動けなくなる。間に合わないと五元の咆哮と回復。
+ * 動けないあいだは受けるダメージ1.5倍。
 @EventBusSubscriber(modid = BossConstants.MODID)
 public final class AscendedDragon {
     /** プレス（紫の円）の固定ダメージ：ユグドラシルと同じ格6 */
@@ -88,6 +94,13 @@ public final class AscendedDragon {
         boolean press;
         Vec3 moveFrom = Vec3.ZERO, moveTo = Vec3.ZERO, moveDir = Vec3.ZERO;
         double moveLeft, groundY;
+        // ギミック
+        int gimCd = 600, gimTimer, stun;
+        Vec3 stunPos = Vec3.ZERO;
+        final List<Vec3> spots = new ArrayList<>();
+        final int[] fill = new int[5];
+        final boolean[] sealed = new boolean[5];
+        boolean stage2Told;
     }
 
     private static final Map<UUID, State> STATES = new HashMap<>();
@@ -178,13 +191,20 @@ public final class AscendedDragon {
 
         int stage = stageOf(d);
         if (stage != st.stage) {
-            if (stage > st.stage) onStageUp(sl, d, stage);
+            if (stage > st.stage) {
+                onStageUp(sl, d, stage);
+                st.gimTimer = 0;
+                st.gimCd = 400;
+                st.spots.clear();
+            }
             st.stage = stage;
         }
         if (d.tickCount % 10 == 0) barrierParticles(sl);
 
+        if (tickStun(sl, d, st)) return;
         Player target = sl.getNearestPlayer(d, 160);
         if (target == null || target.isCreative() || target.isSpectator()) return;
+        tickGimmick(sl, d, st, stage);
 
         // ---- 第1形態から突撃、第2形態からプレスも
         if (tickMove(sl, d, st, target, stage)) {
@@ -193,7 +213,7 @@ public final class AscendedDragon {
         }
 
         // ---- 第1形態から：虚空の弾、影のエンダーマン
-        if (--st.fireball <= 0) {
+        if (!sealed(st, 0) && --st.fireball <= 0) {
             st.fireball = stage == 1 ? 90 : 120;
             Vec3 from = headPos(d, 0, 1);
             Vec3 dir = target.getEyePosition().subtract(from);
@@ -226,11 +246,11 @@ public final class AscendedDragon {
 
         // ---- 第3形態：落雷の列（首3）、星の光（首4）、台に降りたら五元の咆哮
         if (stage >= 3) {
-            if (--st.thunder <= 0) {
+            if (!sealed(st, 3) && --st.thunder <= 0) {
                 st.thunder = 140;
                 thunderLine(sl, d, target);
             }
-            if (--st.star <= 0) {
+            if (!sealed(st, 4) && --st.star <= 0) {
                 st.star = 200;
                 for (Player p : sl.getEntitiesOfClass(Player.class, d.getBoundingBox().inflate(80), p -> !p.isSpectator())) {
                     for (int k = 0; k < 3; k++) {
@@ -248,6 +268,234 @@ public final class AscendedDragon {
             if (st.roarTick >= 0) fiveRoar(sl, d, st);
         }
         tickStars(sl, d, st);
+    }
+
+
+    // ============================================================ ギミック
+    private static boolean sealed(State st, int head) { return st.gimTimer > 0 && stageOf0(st) == 3 && st.sealed[head]; }
+
+    private static int stageOf0(State st) { return st.stage; }
+
+    private static List<ServerPlayer> fighters(ServerLevel sl, EnderDragon d) {
+        List<ServerPlayer> out = new ArrayList<>();
+        for (ServerPlayer p : sl.players())
+            if (p.isAlive() && !p.isSpectator() && !p.isCreative() && p.distanceToSqr(d) < 160 * 160) out.add(p);
+        return out;
+    }
+
+    private static void title(ServerLevel sl, EnderDragon d, String t, String sub) {
+        for (ServerPlayer p : fighters(sl, d)) com.chigusa.jsnboss.entity.Gimmicks.title(p, t, sub);
+    }
+
+    private static void bar(ServerLevel sl, EnderDragon d, String text) {
+        for (ServerPlayer p : fighters(sl, d)) p.displayClientMessage(Component.literal(text), true);
+    }
+
+    private static boolean inside(Player p, Vec3 c, double r) {
+        return p.position().subtract(c).horizontalDistanceSqr() <= r * r && Math.abs(p.getY() - c.y) < 4;
+    }
+
+    private static double ground(ServerLevel sl, double x, double z) {
+        return sl.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, (int) Math.floor(x), (int) Math.floor(z));
+    }
+
+    /** 動けなくする：pos のあたりに降ろして止める */
+    private static void stun(ServerLevel sl, EnderDragon d, State st, Vec3 pos, int ticks) {
+        st.stun = ticks;
+        st.stunPos = pos;
+        st.moveTick = -1;
+        st.roarTick = -1;
+        st.breathTick = -1;
+        d.getPhaseManager().setPhase(net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.HOVERING);
+        sl.playSound(null, pos.x, pos.y, pos.z, SoundEvents.ENDER_DRAGON_HURT, SoundSource.HOSTILE, 6.0F, 0.5F);
+        sl.sendParticles(ParticleTypes.EXPLOSION_EMITTER, pos.x, pos.y, pos.z, 1, 0, 0, 0, 0);
+    }
+
+    private static boolean tickStun(ServerLevel sl, EnderDragon d, State st) {
+        if (st.stun <= 0) return false;
+        st.stun--;
+        Vec3 dir = forwardOf(d, 1);
+        place(d, st.stunPos.add(0, Math.sin(st.stun * 0.3) * 0.1, 0), dir);
+        if (st.stun % 5 == 0) {
+            Vec3 h = headPos(d, 0, 1);
+            sl.sendParticles(ParticleTypes.CRIT, h.x, h.y + 1.5, h.z, 10, 1.0, 0.3, 1.0, 0.1);
+            sl.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, d.getX(), d.getY(), d.getZ(), 3, 2, 0.3, 2, 0.01);
+        }
+        if (st.stun == 0) d.getPhaseManager().setPhase(net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase.HOLDING_PATTERN);
+        tickStars(sl, d, st);
+        return true;
+    }
+
+    /** 墜落：柱の、ドラゴンが来た側の地面に落ちる */
+    private static void crash(ServerLevel sl, EnderDragon d, State st, Vec3 pillar, int radius) {
+        Vec3 back = st.moveDir.multiply(1, 0, 1);
+        back = back.lengthSqr() < 1e-4 ? new Vec3(1, 0, 0) : back.normalize().scale(-(radius + 6));
+        double x = pillar.x + back.x, z = pillar.z + back.z;
+        double gy = ground(sl, x, z);
+        if (gy <= sl.getMinBuildHeight()) gy = 64;
+        st.moveTick = -1;
+        st.move = 220;
+        stun(sl, d, st, new Vec3(x, gy + 1.5, z), 140);
+        sl.sendParticles(new net.minecraft.core.particles.BlockParticleOption(ParticleTypes.BLOCK, net.minecraft.world.level.block.Blocks.OBSIDIAN.defaultBlockState()),
+                pillar.x - back.x * 0.3, d.getY(), pillar.z - back.z * 0.3, 120, 2, 3, 2, 0.3);
+        sl.playSound(null, x, gy, z, SoundEvents.ANVIL_LAND, SoundSource.HOSTILE, 5.0F, 0.4F);
+        title(sl, d, "§a柱にぶつかって墜落した！", "§f終焉竜が動けない。今がチャンス");
+    }
+
+    private static void tickGimmick(ServerLevel sl, EnderDragon d, State st, int stage) {
+        if (stage == 2 && !st.stage2Told) {
+            st.stage2Told = true;
+            title(sl, d, "§6墜落", "§f柱の陰に隠れて、突撃を黒曜石の柱にぶつけろ！");
+        }
+        if (st.gimTimer > 0) {
+            st.gimTimer--;
+            if (stage == 1) tickRifts(sl, d, st);
+            else if (stage == 3) tickSeals(sl, d, st);
+            else st.gimTimer = 0;
+            return;
+        }
+        if (stage == 2 || st.moveTick >= 0 || st.roarTick >= 0 || --st.gimCd > 0) return;
+        List<ServerPlayer> fs = fighters(sl, d);
+        if (fs.isEmpty()) return;
+        st.spots.clear();
+        java.util.Arrays.fill(st.fill, 0);
+        java.util.Arrays.fill(st.sealed, false);
+        if (stage == 1) {
+            for (int i = 0; i < 3; i++) {
+                ServerPlayer p = fs.get(i % fs.size());
+                double a = sl.random.nextDouble() * Mth.TWO_PI, r = 5 + sl.random.nextDouble() * 4;
+                double x = p.getX() + Math.cos(a) * r, z = p.getZ() + Math.sin(a) * r;
+                double gy = ground(sl, x, z);
+                if (gy <= sl.getMinBuildHeight() + 1) { x = p.getX(); z = p.getZ(); gy = p.getY(); }
+                st.spots.add(new Vec3(x, gy, z));
+            }
+            st.gimTimer = 240;
+            title(sl, d, "§5虚空の裂け目", "§f裂け目の中に立って、3つとも閉じろ！");
+        } else {
+            double r0 = 20;
+            for (int i = 0; i < 5; i++) {
+                Vec3 at = null;
+                for (double r = r0; r >= 8 && at == null; r -= 4) {
+                    double a = i * Mth.TWO_PI / 5 + 0.3;
+                    double x = Math.cos(a) * r, z = Math.sin(a) * r, gy = ground(sl, x, z);
+                    if (gy > sl.getMinBuildHeight() + 1) at = new Vec3(x, gy, z);
+                }
+                st.spots.add(at != null ? at : new Vec3(0, ground(sl, 0, 0), 0));
+            }
+            st.gimTimer = 800;
+            title(sl, d, "§d五つの封印石", "§f石の上に立って、5本の首を封じろ！");
+        }
+        sl.playSound(null, d.getX(), d.getY(), d.getZ(), SoundEvents.END_PORTAL_SPAWN, SoundSource.HOSTILE, 3.0F, 0.6F);
+    }
+
+    private static void endGimmick(State st) {
+        st.gimTimer = 0;
+        st.gimCd = 1200;
+        st.spots.clear();
+        java.util.Arrays.fill(st.sealed, false);
+    }
+
+    private static void tickRifts(ServerLevel sl, EnderDragon d, State st) {
+        int open = 0;
+        Vec3 last = null;
+        for (int i = 0; i < st.spots.size(); i++) {
+            Vec3 c = st.spots.get(i);
+            if (st.fill[i] >= 40) continue;
+            open++;
+            last = c;
+            if (d.tickCount % 2 == 0) {
+                for (int k = 0; k < 16; k++) {
+                    double a = k * Mth.TWO_PI / 16 + d.tickCount * 0.15;
+                    sl.sendParticles(new DustParticleOptions(VOID, 1.6F), c.x + Math.cos(a) * 2.5, c.y + 0.2, c.z + Math.sin(a) * 2.5, 1, 0, 0, 0, 0);
+                }
+                sl.sendParticles(ParticleTypes.REVERSE_PORTAL, c.x, c.y + 0.5, c.z, 6, 1.2, 0.3, 1.2, 0.05);
+            }
+            for (ServerPlayer p : fighters(sl, d)) {
+                Vec3 to = c.subtract(p.position()).multiply(1, 0, 1);
+                double dist = to.length();
+                if (dist < 8 && dist > 0.6) {                         // 吸いこむ
+                    Vec3 pull = to.normalize().scale(0.045);
+                    p.push(pull.x, 0, pull.z);
+                    p.hurtMarked = true;
+                }
+                if (inside(p, c, 2.5)) {
+                    st.fill[i]++;
+                    if (d.tickCount % 20 == 0) p.hurt(d.damageSources().magic(), 2.0F);
+                }
+            }
+            if (st.fill[i] >= 40) {
+                sl.sendParticles(ParticleTypes.FLASH, c.x, c.y + 1, c.z, 1, 0, 0, 0, 0);
+                sl.playSound(null, c.x, c.y, c.z, SoundEvents.END_PORTAL_FRAME_FILL, SoundSource.HOSTILE, 3.0F, 0.8F);
+                open--;
+            }
+        }
+        if (st.gimTimer % 20 == 0) bar(sl, d, "§5虚空の裂け目 のこり " + open + "   あと" + st.gimTimer / 20 + "秒");
+        if (open == 0) {
+            Vec3 at = last != null ? last : st.spots.get(0);
+            endGimmick(st);
+            stun(sl, d, st, at.add(0, 3, 0), 120);
+            title(sl, d, "§a裂け目を閉じた！", "§f終焉竜が引きずりこまれた。今がチャンス");
+        } else if (st.gimTimer == 0) {
+            for (int i = 0; i < st.spots.size(); i++) {
+                if (st.fill[i] >= 40) continue;
+                Vec3 c = st.spots.get(i);
+                sl.sendParticles(ParticleTypes.EXPLOSION_EMITTER, c.x, c.y + 1, c.z, 1, 0, 0, 0, 0);
+                hitPlayers(sl, d, c, 6.0, 4.0, 12.0F, null);
+                d.heal(100.0F);
+            }
+            title(sl, d, "§c裂け目が爆発した…", "§f終焉竜の体力が戻った");
+            endGimmick(st);
+        }
+    }
+
+    private static void tickSeals(ServerLevel sl, EnderDragon d, State st) {
+        int done = 0;
+        for (int i = 0; i < 5 && i < st.spots.size(); i++) {
+            Vec3 c = st.spots.get(i);
+            if (!st.sealed[i]) {
+                for (ServerPlayer p : fighters(sl, d)) if (inside(p, c, 2.0)) { st.fill[i]++; break; }
+                if (st.fill[i] >= 50) {
+                    st.sealed[i] = true;
+                    Vec3 h = headPos(d, i, 1);
+                    sl.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, h.x, h.y, h.z, 30, 1, 1, 1, 0.02);
+                    sl.playSound(null, c.x, c.y, c.z, SoundEvents.CHAIN_PLACE, SoundSource.HOSTILE, 3.0F, 0.6F);
+                }
+            }
+            if (st.sealed[i]) done++;
+            if (d.tickCount % 3 == 0) {
+                Vector3f col = colorOf(i);
+                for (int k = 0; k < 14; k++) {
+                    double a = k * Mth.TWO_PI / 14;
+                    sl.sendParticles(new DustParticleOptions(col, st.sealed[i] ? 2.0F : 1.2F), c.x + Math.cos(a) * 2, c.y + 0.2, c.z + Math.sin(a) * 2, 1, 0, 0, 0, 0);
+                }
+                sl.sendParticles(new DustParticleOptions(col, 2.0F), c.x, c.y + 1 + (d.tickCount % 30) * 0.2, c.z, 2, 0.15, 0.3, 0.15, 0);
+                if (st.sealed[i]) {
+                    Vec3 h = headPos(d, i, 1);
+                    sl.sendParticles(new DustParticleOptions(col, 1.0F), h.x, h.y, h.z, 3, 0.5, 0.5, 0.5, 0);
+                }
+            }
+        }
+        if (st.gimTimer % 20 == 0) bar(sl, d, "§d封じた首 " + done + " / 5   あと" + st.gimTimer / 20 + "秒");
+        if (done >= 5) {
+            endGimmick(st);
+            double gy = ground(sl, 0, 0);
+            stun(sl, d, st, new Vec3(0, (gy > sl.getMinBuildHeight() ? gy : 64) + 3, 0), 160);
+            title(sl, d, "§a五つの首を封じた！", "§f終焉竜が墜落した。今がチャンス");
+        } else if (st.gimTimer == 0) {
+            d.heal(80.0F * (5 - done));
+            st.roarTick = 0;
+            st.roar = 400;
+            title(sl, d, "§c封印がとけた…", "§f五元の咆哮が来る！");
+            endGimmick(st);
+        }
+    }
+
+    /** 動けないあいだは受けるダメージ1.5倍 */
+    @SubscribeEvent
+    public static void onIncoming(LivingIncomingDamageEvent event) {
+        if (!is(event.getEntity())) return;
+        State st = STATES.get(event.getEntity().getUUID());
+        if (st != null && st.stun > 0) event.setAmount(event.getAmount() * 1.5F);
     }
 
     // ============================================================ 形態が上がったとき
@@ -314,6 +562,7 @@ public final class AscendedDragon {
         int t = st.breathTick++;
         boolean fire = (d.tickCount / 110) % 2 == 0;
         int head = fire ? 1 : 2;
+        if (sealed(st, head)) { st.breathTick = -1; return; }
         Vec3 from = headPos(d, head, 1);
         Vec3 to = st.breathTarget.add(0, 1, 0);
         if (t == 0) sl.playSound(null, from.x, from.y, from.z, fire ? SoundEvents.BLAZE_SHOOT : SoundEvents.GLASS_BREAK, SoundSource.HOSTILE, 4.0F, 0.5F);
@@ -415,6 +664,15 @@ public final class AscendedDragon {
         Vec3 next = pos.add(st.moveDir.scale(step));
         int gy = sl.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, (int) Math.floor(next.x), (int) Math.floor(next.z));
         if (gy > sl.getMinBuildHeight() && next.y < gy + 2) next = new Vec3(next.x, gy + 2, next.z);     // 地面にはもぐらない
+        if (stageOf(d) >= 2) {                                    // 墜落：柱にぶつかった
+            for (SpikeFeature.EndSpike sp : SpikeFeature.getSpikesForLevel(sl)) {
+                double dx = next.x - (sp.getCenterX() + 0.5), dz = next.z - (sp.getCenterZ() + 0.5);
+                if (dx * dx + dz * dz < (sp.getRadius() + 3.0) * (sp.getRadius() + 3.0) && next.y < sp.getHeight() + 2) {
+                    crash(sl, d, st, new Vec3(sp.getCenterX() + 0.5, 0, sp.getCenterZ() + 0.5), sp.getRadius());
+                    return true;
+                }
+            }
+        }
         place(d, next, st.moveDir);
         st.moveLeft -= step;
         Vec3 center = next.add(st.moveDir.scale(3)).add(0, 1, 0);

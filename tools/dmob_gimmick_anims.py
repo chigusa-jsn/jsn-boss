@@ -49,6 +49,15 @@ anim("candelabra", "death", 0.5, shrink("root", 0.5))
 anim("void_crystal", "idle", 2.0, {"crystal": {"rotation": keys((0, Z), (2.0, [0, 360, 0])),
                                               "position": keys((0, Z), (1.0, [0, 2, 0]), (2.0, Z))}}, loop=True)
 anim("void_crystal", "death", 0.4, shrink("root", 0.4))
+anim("withered_root", "idle", 2.4, {"roots": {"rotation": keys((0, Z), (1.2, [4, 0, -4]), (2.4, Z))}}, loop=True)
+anim("withered_root", "death", 0.6, {"roots": {"position": keys((0, Z), (0.6, [0, -18, 0]))}})
+anim("sprout", "idle", 1.0, {"sprout": {"scale": keys((0, [1, 1, 1]), (0.5, [1.1, 1.15, 1.1]), (1.0, [1, 1, 1]))}}, loop=True)
+anim("sprout", "death", 0.4, shrink("root", 0.4))
+anim("white_flower", "idle", 2.0, {"flower": {"rotation": keys((0, [0, 0, 4]), (1.0, [0, 0, -4]), (2.0, [0, 0, 4]))}}, loop=True)
+anim("white_flower", "death", 0.5, shrink("root", 0.5))
+anim("element_crystal", "idle", 2.0, {"crystal": {"rotation": keys((0, Z), (2.0, [0, 360, 0])),
+                                                  "position": keys((0, Z), (1.0, [0, 1.5, 0]), (2.0, Z))}}, loop=True)
+anim("element_crystal", "death", 0.4, shrink("root", 0.4))
 
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)

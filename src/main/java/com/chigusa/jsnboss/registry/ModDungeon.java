@@ -266,6 +266,14 @@ public final class ModDungeon {
             mob("candelabra", GimmickPart::new, 0.8F, 1.7F, true, () -> GimmickPart.attributes(60.0), 0x3A3A40, 0xFF9A2A);
     public static final DeferredHolder<EntityType<?>, EntityType<GimmickPart>> VOID_CRYSTAL =
             mob("void_crystal", GimmickPart::new, 0.7F, 1.6F, true, () -> GimmickPart.attributes(40.0), 0x5A1A8A, 0xC080FF);
+    public static final DeferredHolder<EntityType<?>, EntityType<GimmickPart>> WITHERED_ROOT =
+            mob("withered_root", GimmickPart::new, 1.0F, 1.4F, true, () -> GimmickPart.attributes(80.0), 0x3A2A22, 0xC060FF);
+    public static final DeferredHolder<EntityType<?>, EntityType<GimmickPart>> SPROUT =
+            mob("sprout", GimmickPart::new, 0.6F, 0.7F, true, () -> GimmickPart.attributes(30.0), 0x5AA040, 0xFF9A3A);
+    public static final DeferredHolder<EntityType<?>, EntityType<GimmickPart>> WHITE_FLOWER =
+            mob("white_flower", GimmickPart::new, 0.8F, 0.9F, true, () -> GimmickPart.attributes(40.0), 0x5AA040, 0xF4F4FF);
+    public static final DeferredHolder<EntityType<?>, EntityType<GimmickPart>> ELEMENT_CRYSTAL =
+            mob("element_crystal", GimmickPart::new, 0.6F, 1.2F, true, () -> GimmickPart.attributes(30.0), 0xD8E8FF, 0x8AA0C8);
     public static final DeferredHolder<EntityType<?>, EntityType<GimmickPart>> YARN_BALL =
             mob("yarn_ball", GimmickPart::new, 1.2F, 1.2F, true, GimmickPart::small, 0xE86A8A, 0xFFE27A);
 

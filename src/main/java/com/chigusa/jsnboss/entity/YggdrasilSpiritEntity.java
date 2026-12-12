@@ -64,8 +64,16 @@ import java.util.UUID;
  * 大詠唱（バーが半分になったとき・第5形態になった直後）：結界で無敵になり、妖精を4体呼ぶ。
  *   20秒以内に妖精を全部倒すと結界が割れてスタン。間に合わないと周りのスタミナとマナを吸って2250回復し、
  *   またバーが半分まで減ると大詠唱。
+ * ギミック（精霊）反属性の結晶：属性の盾をまとい（ダメージ85%カット）、まわりに属性の結晶が4つ現れる。
+ *   盾と反対の属性の結晶を壊すと盾が割れてスタン。ちがう結晶を壊すと、その属性の反撃を受ける。
+ * ギミック（精霊）マナの泉：泉が3つわき、精霊が泉からマナを吸って回復する。泉に立つと泉を吸いつくせる。
+ *   20秒以内に3つとも吸いつくすと、マナ切れでスタン。
+ * ギミック（魔法剣士）一騎打ち：1人を選んで光の輪の中で一騎打ち。ほかの人の攻撃は届かない。
+ *   15秒以内に選ばれた人が200ダメージ与えればスタン。だめなら強い一撃。
+ * ギミック（魔法剣士）受け流し：3秒間の受け流しの構え。そのあいだに攻撃すると受け流されて反撃される。
+ *   だれも手を出さなければ、構えがくずれてスタン。
  */
-public class YggdrasilSpiritEntity extends AbstractBoss {
+public class YggdrasilSpiritEntity extends AbstractBoss implements com.chigusa.jsnboss.dungeon.GimmickPart.Host {
     private static final EntityDataAccessor<Boolean> EMERGING =
             SynchedEntityData.defineId(YggdrasilSpiritEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> CHANTING =
@@ -227,7 +235,265 @@ public class YggdrasilSpiritEntity extends AbstractBoss {
     @Override
     public boolean hurt(DamageSource source, float amount) {
         if (isStunned()) amount *= 1.5F;                    // 結界が割れて動けない間は大ダメージ
-        return super.hurt(source, amount);
+        if (!level().isClientSide && gTimer > 0 && !isInvulnerableNow()) {
+            Entity att = source.getEntity();
+            if (gKind == 1) amount *= 0.15F;                 // 属性の盾
+            if (gKind == 3 && att instanceof Player p) {     // 一騎打ち：選ばれた人の攻撃しか届かない
+                if (!p.getUUID().equals(duelist)) {
+                    if (level() instanceof ServerLevel sl) sl.sendParticles(ParticleTypes.END_ROD, getX(), getY() + 1.5, getZ(), 6, 0.5, 0.5, 0.5, 0.05);
+                    return false;
+                }
+            }
+            if (gKind == 4 && att instanceof LivingEntity le && le != this) {   // 受け流し
+                parried = true;
+                playSound(SoundEvents.SHIELD_BLOCK, 2.5F, 1.2F);
+                playSound(SoundEvents.PLAYER_ATTACK_SWEEP, 2.0F, 1.4F);
+                if (le.distanceToSqr(this) < 64 * 64) damage(le, 12.0F, 1.5);
+                if (level() instanceof ServerLevel sl) sl.sendParticles(ParticleTypes.SWEEP_ATTACK, le.getX(), le.getY() + 1, le.getZ(), 3, 0.4, 0.3, 0.4, 0);
+                if (le instanceof ServerPlayer sp) sp.displayClientMessage(Component.literal("§c受け流された！"), true);
+                return false;
+            }
+        }
+        boolean r = super.hurt(source, amount);
+        if (r && gTimer > 0 && gKind == 3 && source.getEntity() instanceof Player p && p.getUUID().equals(duelist)) duelDamage += amount;
+        return r;
+    }
+
+
+    // ============================================================ ギミック
+    private int gTimer, gCd = 300, gKind, gFlip;
+    private final List<UUID> gCrystals = new ArrayList<>();
+    private Element shieldEl = Element.FIRE;
+    private final List<Vec3> springs = new ArrayList<>();
+    private final int[] springMana = new int[3];
+    private UUID duelist;
+    private float duelDamage;
+    private boolean parried;
+    private static final int SHIELD_TIME = 500, SPRING_TIME = 400, DUEL_TIME = 300, PARRY_TIME = 60, SPRING_MANA = 60;
+    private static final float DUEL_BREAK = 200.0F;
+    private static final double DUEL_R = 7.0;
+
+    private static Element opposite(Element e) {
+        return switch (e) {
+            case FIRE -> Element.ICE; case ICE -> Element.FIRE;
+            case WIND -> Element.EARTH; case EARTH -> Element.WIND;
+            case THUNDER -> Element.WOOD; case WOOD -> Element.THUNDER;
+            case DARK -> Element.LIGHT; default -> Element.DARK;
+        };
+    }
+
+    /** ギミック成功：結界が割れたときと同じスタン */
+    private void gimmickStun() {
+        if (attack == Attack.CHANT || attack == Attack.TRANSFORM || attack == Attack.EMERGE) return;
+        if (attack != Attack.NONE) endAttack();
+        this.attack = Attack.NONE;
+        startAttack(Attack.STUNNED);
+    }
+
+    @Override
+    public void partBroken(com.chigusa.jsnboss.dungeon.GimmickPart part, DamageSource source) {
+        if (!gCrystals.remove(part.getUUID()) || gKind != 1 || gTimer <= 0 || !(level() instanceof ServerLevel sl)) return;
+        Element el = Element.values()[Mth.clamp(part.tag, 0, 7)];
+        if (el == opposite(shieldEl)) {
+            endGimmick(sl);
+            playSound(SoundEvents.GLASS_BREAK, 3.0F, 0.5F);
+            sl.sendParticles(dust(shieldEl, 2.5F), getX(), getY() + 2, getZ(), 80, 1.5, 1.5, 1.5, 0);
+            gimmickStun();
+            Gimmicks.title(this, "§a" + shieldEl.jp + "の盾が割れた！", "§f精霊が動けない。今がチャンス");
+        } else {
+            sl.sendParticles(dust(el, 2.0F), part.getX(), part.getY() + 1, part.getZ(), 40, 1.0, 1.0, 1.0, 0);
+            playSound(SoundEvents.ZOMBIE_VILLAGER_CONVERTED, 1.5F, 1.5F);
+            if (source.getEntity() instanceof ServerPlayer p) {
+                damage(p, 12.0F, 1.0);
+                p.displayClientMessage(Component.literal("§c" + el.jp + "の結晶だった！ 盾は「" + shieldEl.jp + "」、反対は「" + opposite(shieldEl).jp + "」"), true);
+            }
+        }
+    }
+
+    /** true のときは、ほかの技を出さない */
+    private boolean tickGimmick(ServerLevel sl, LivingEntity target) {
+        if (attack == Attack.CHANT || attack == Attack.TRANSFORM || attack == Attack.EMERGE || attack == Attack.STUNNED) return false;
+        if (gTimer > 0 && ((gKind <= 2) == isPhase2())) endGimmick(sl);
+        if (gTimer > 0) {
+            gTimer--;
+            switch (gKind) {
+                case 1 -> {                                         // 反属性の結晶
+                    List<Entity> cs = Gimmicks.alive(sl, new ArrayList<>(gCrystals));
+                    if (tickCount % 3 == 0) {
+                        Gimmicks.ring(sl, position().add(0, 1.2, 0), 1.8, dust(shieldEl, 1.6F), 16);
+                        for (Entity c : cs) {
+                            Element el = Element.values()[Mth.clamp(((com.chigusa.jsnboss.dungeon.GimmickPart) c).tag, 0, 7)];
+                            sl.sendParticles(dust(el, 1.8F), c.getX(), c.getY() + 1.2, c.getZ(), 4, 0.25, 0.4, 0.25, 0);
+                        }
+                    }
+                    if (gTimer % 20 == 0) Gimmicks.bar(this, 48, "§f盾の属性：" + shieldEl.jp + "  →  §e反対の「" + opposite(shieldEl).jp + "」の結晶を壊せ  §7あと" + gTimer / 20 + "秒");
+                    if (gTimer == 0) {
+                        heal(500.0F);
+                        Gimmicks.title(this, "§c盾が残った…", "§f精霊の体力が戻った");
+                        endGimmick(sl);
+                    }
+                }
+                case 2 -> {                                         // マナの泉
+                    int dry = 0;
+                    for (int i = 0; i < springs.size(); i++) {
+                        Vec3 c = springs.get(i);
+                        if (springMana[i] <= 0) { dry++; continue; }
+                        for (ServerPlayer p : Gimmicks.fighters(this, 40)) {
+                            if (!Gimmicks.inside(p, c, 2.2)) continue;
+                            springMana[i]--;
+                            p.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 30, 0, false, true));
+                        }
+                        if (tickCount % 3 == 0) {
+                            Gimmicks.ring(sl, c.add(0, 0.1, 0), 2.2, dust(Element.ICE, 0.6F + springMana[i] / (float) SPRING_MANA), 18);
+                            sl.sendParticles(ParticleTypes.SPLASH, c.x, c.y + 0.3, c.z, 4, 0.8, 0.1, 0.8, 0);
+                        }
+                        if (tickCount % 6 == 0) Gimmicks.line(sl, c.add(0, 0.5, 0), position().add(0, 1.5, 0), dust(Element.ICE, 0.9F), 1.0);
+                        if (springMana[i] <= 0) playSound(SoundEvents.BUCKET_EMPTY, 2.0F, 0.6F);
+                    }
+                    if (tickCount % 20 == 0) heal(25.0F * (springs.size() - dry));
+                    if (gTimer % 20 == 0) Gimmicks.bar(this, 48, "§bマナの泉 のこり " + (springs.size() - dry) + "   あと" + gTimer / 20 + "秒");
+                    if (dry >= springs.size()) {
+                        endGimmick(sl);
+                        gimmickStun();
+                        Gimmicks.title(this, "§a泉を吸いつくした！", "§f精霊がマナ切れ。今がチャンス");
+                    } else if (gTimer == 0) {
+                        endGimmick(sl);
+                        Gimmicks.title(this, "§c泉のマナを吸われた…", "");
+                    }
+                }
+                case 3 -> {                                         // 一騎打ち
+                    Entity de = duelist != null ? sl.getEntity(duelist) : null;
+                    if (!(de instanceof ServerPlayer d) || !d.isAlive()) { endGimmick(sl); return false; }
+                    hoverAt(home.add(0, 0.8, 0), 0.06);
+                    face(d, 20);
+                    if (tickCount % 3 == 0) Gimmicks.ring(sl, home.add(0, 0.15, 0), DUEL_R, dust(Element.LIGHT, 1.6F), 40);
+                    Vec3 rel = d.position().subtract(home).multiply(1, 0, 1);
+                    if (rel.length() > DUEL_R + 0.3) {                // 輪から出られない
+                        Vec3 back = home.add(rel.normalize().scale(DUEL_R - 0.5));
+                        d.teleportTo(back.x, Math.max(d.getY(), home.y), back.z);
+                    }
+                    for (ServerPlayer o : Gimmicks.fighters(this, 30)) {      // ほかの人は入れない
+                        if (o == d) continue;
+                        Vec3 r2 = o.position().subtract(home).multiply(1, 0, 1);
+                        if (r2.length() < DUEL_R + 0.5 && r2.lengthSqr() > 1e-3) {
+                            Vec3 out = r2.normalize().scale(0.6);
+                            o.push(out.x, 0.2, out.z);
+                            o.hurtMarked = true;
+                        }
+                    }
+                    int t = DUEL_TIME - gTimer;
+                    if (t % 50 == 10) {                                 // 一騎打ちの剣：狙いの扇か、まわりの円
+                        if ((t / 50) % 2 == 0) {
+                            double a = Math.atan2(d.getZ() - getZ(), d.getX() - getX());
+                            strike(sector(position(), 12, a - 0.3, a + 0.3, home.y), element(), WARN, 16, false);
+                        } else strike(disk(position(), 3.5, home.y), element(), WARN, 16, false);
+                        playSound(SoundEvents.PLAYER_ATTACK_SWEEP, 2.0F, 1.2F);
+                    }
+                    if (gTimer % 20 == 0) Gimmicks.bar(this, 48, "§e一騎打ち  " + d.getName().getString() + "  " + (int) Math.min(DUEL_BREAK, duelDamage) + " / " + (int) DUEL_BREAK + "   あと" + gTimer / 20 + "秒");
+                    if (duelDamage >= DUEL_BREAK) {
+                        endGimmick(sl);
+                        gimmickStun();
+                        Gimmicks.title(this, "§a一騎打ちに勝った！", "§f魔法剣士が膝をついた。今がチャンス");
+                        return false;
+                    }
+                    if (gTimer == 0) {
+                        sl.sendParticles(ParticleTypes.SWEEP_ATTACK, d.getX(), d.getY() + 1, d.getZ(), 6, 0.6, 0.4, 0.6, 0);
+                        damage(d, 22.0F, 1.5);
+                        playSound(SoundEvents.PLAYER_ATTACK_STRONG, 2.5F, 0.6F);
+                        Gimmicks.title(this, "§c一騎打ちに負けた…", "");
+                        endGimmick(sl);
+                        return false;
+                    }
+                    return true;
+                }
+                default -> {                                        // 受け流し
+                    hoverAt(home.add(0, 1.5, 0), 0.05);
+                    if (target != null) face(target, 20);
+                    if (tickCount % 2 == 0) {
+                        double a = tickCount * 0.4;
+                        sl.sendParticles(ParticleTypes.END_ROD, getX() + Math.cos(a) * 1.2, getY() + 1.6, getZ() + Math.sin(a) * 1.2, 1, 0, 0, 0, 0);
+                        sl.sendParticles(ParticleTypes.ENCHANTED_HIT, getX(), getY() + 1.6, getZ(), 2, 0.4, 0.6, 0.4, 0);
+                    }
+                    if (gTimer == 0) {
+                        boolean open = !parried;
+                        endGimmick(sl);
+                        if (open) {
+                            gimmickStun();
+                            Gimmicks.title(this, "§a構えがくずれた！", "§f手を出さずに待てた。今がチャンス");
+                        }
+                        return false;
+                    }
+                    return true;
+                }
+            }
+        } else if (attack == Attack.NONE && --gCd <= 0 && target != null && getHealth() <= (isPhase2() ? BAR * 0.95F : MAX_HP * 0.95F)) {
+            startGimmick(sl, isPhase2() ? (gFlip++ % 2 == 0 ? 3 : 4) : (gFlip++ % 2 == 0 ? 1 : 2), target);
+        }
+        return false;
+    }
+
+    private void startGimmick(ServerLevel sl, int kind, LivingEntity target) {
+        gKind = kind;
+        double a0 = random.nextDouble() * Math.PI * 2;
+        switch (kind) {
+            case 1 -> {
+                shieldEl = element();
+                List<Element> pool = new ArrayList<>(List.of(Element.values()));
+                pool.remove(shieldEl);
+                pool.remove(opposite(shieldEl));
+                java.util.Collections.shuffle(pool, new java.util.Random(random.nextLong()));
+                List<Element> pick = new ArrayList<>(List.of(opposite(shieldEl), pool.get(0), pool.get(1), pool.get(2)));
+                java.util.Collections.shuffle(pick, new java.util.Random(random.nextLong()));
+                gCrystals.clear();
+                for (int i = 0; i < 4; i++) {
+                    double a = a0 + i * Math.PI / 2;
+                    var c = Gimmicks.part(this, com.chigusa.jsnboss.registry.ModDungeon.ELEMENT_CRYSTAL.get(), home.x + Math.cos(a) * 9, home.y, home.z + Math.sin(a) * 9, pick.get(i).ordinal());
+                    if (c != null) gCrystals.add(c.getUUID());
+                }
+                gTimer = SHIELD_TIME;
+                playSound(SoundEvents.BEACON_ACTIVATE, 2.5F, 1.2F);
+                Gimmicks.title(this, "§e反属性の結晶", "§f盾は「" + shieldEl.jp + "」！ 反対の「" + opposite(shieldEl).jp + "」の結晶を壊せ");
+            }
+            case 2 -> {
+                springs.clear();
+                for (int i = 0; i < 3; i++) {
+                    double a = a0 + i * Math.PI * 2 / 3, x = home.x + Math.cos(a) * 10, z = home.z + Math.sin(a) * 10;
+                    springs.add(new Vec3(x, groundY(x, home.y + 3, z), z));
+                    springMana[i] = SPRING_MANA;
+                }
+                gTimer = SPRING_TIME;
+                playSound(SoundEvents.AMBIENT_UNDERWATER_ENTER, 2.5F, 1.2F);
+                Gimmicks.title(this, "§bマナの泉", "§f泉の中に立って、マナを吸いつくせ！");
+            }
+            case 3 -> {
+                List<ServerPlayer> fs = Gimmicks.fighters(this, 30);
+                if (fs.isEmpty()) { gCd = 100; return; }
+                ServerPlayer d = target instanceof ServerPlayer sp && fs.contains(sp) ? sp : fs.get(random.nextInt(fs.size()));
+                duelist = d.getUUID();
+                duelDamage = 0;
+                Vec3 at = home.add(d.position().subtract(home).multiply(1, 0, 1).normalize().scale(4));
+                if (d.position().subtract(home).horizontalDistanceSqr() > DUEL_R * DUEL_R) d.teleportTo(at.x, groundY(at.x, home.y + 3, at.z), at.z);
+                gTimer = DUEL_TIME;
+                playSound(SoundEvents.ANVIL_PLACE, 2.0F, 1.6F);
+                Gimmicks.title(d, "§e一騎打ち！", "§f15秒以内に、200ダメージを与えろ！");
+                for (ServerPlayer o : fs) if (o != d) Gimmicks.title(o, "§e一騎打ち", "§f" + d.getName().getString() + " と魔法剣士の勝負。輪の外で見守ろう");
+            }
+            default -> {
+                parried = false;
+                gTimer = PARRY_TIME;
+                playSound(SoundEvents.ARMOR_EQUIP_NETHERITE.value(), 2.5F, 0.8F);
+                Gimmicks.title(this, "§b受け流しの構え", "§f3秒間、手を出すな！");
+            }
+        }
+    }
+
+    private void endGimmick(ServerLevel sl) {
+        for (Entity e : Gimmicks.alive(sl, gCrystals)) e.discard();
+        gCrystals.clear();
+        springs.clear();
+        duelist = null;
+        gTimer = 0;
+        gCd = gKind == 4 ? 500 : 700;
     }
 
     // ============================================================ AI
@@ -238,6 +504,7 @@ public class YggdrasilSpiritEntity extends AbstractBoss {
         tickStrikes();
         tickFields();
         if (level() instanceof ServerLevel gsl) grandMagic.tickStrikes(gsl, this, 14.0F, GrandMagic.SPIRIT);
+        if (level() instanceof ServerLevel gsl2 && tickGimmick(gsl2, target)) return;
         if (attack == Attack.NONE || attack.cooldown > 0 || attack == Attack.BOLT || attack == Attack.SPELL) grandTimer++;
 
         if (attack != Attack.NONE) {

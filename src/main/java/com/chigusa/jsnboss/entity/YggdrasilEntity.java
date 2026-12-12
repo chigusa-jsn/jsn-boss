@@ -1,5 +1,7 @@
 package com.chigusa.jsnboss.entity;
 
+import java.util.UUID;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
@@ -46,8 +48,14 @@ import java.util.Map;
  * 第2形態（HP4500以下）「怒れる世界樹」：葉が紅葉し、光が赤橙に。実が2つ生え直し、大地の脈動を使う。
  * 第3形態「神樹」：第2形態で倒されると一度だけ復活する（最大HP4500で満タン）。白金と桃色の花が咲き乱れ、
  * 光の花びらの嵐・天の光柱・浄化の波・開花（実が生え直す）を使う。/kill では復活しない。
+ * ギミック（世界樹）枯れの根：まわりに枯れの根が4本生え、そこから枯れが広がる（入ると衰弱）。根があるあいだ
+ *   世界樹は回復する。4本とも壊すと世界樹が苦しんでよろける。30秒放っておくと根を吸いこんで大きく回復する。
+ * ギミック（怒れる世界樹）種まき：みんなの近くに種をまく。15秒で芽が育ち、森の番兵になって世界樹も回復する。
+ *   芽を全部つむと世界樹がよろける。
+ * ギミック（神樹）白い花の結界：結界で無敵になり、まわりに白い花が4つ咲く。花は1つ摘んでから8秒以内に
+ *   4つとも摘まないと咲き直す。全部摘むと結界が割れてよろける。40秒たつと浄化の大波。
  */
-public class YggdrasilEntity extends AbstractBoss {
+public class YggdrasilEntity extends AbstractBoss implements com.chigusa.jsnboss.dungeon.GimmickPart.Host {
     public static final String GUARD_TAG = "jsnboss_ygg_guard";
     private static final int MAX_GUARDS = 4;
 
@@ -172,7 +180,7 @@ public class YggdrasilEntity extends AbstractBoss {
 
     @Override
     protected boolean isInvulnerableNow() {
-        return attack == Attack.PHASE_CHANGE || attack == Attack.REBIRTH;
+        return attack == Attack.PHASE_CHANGE || attack == Attack.REBIRTH || barrierUp;
     }
 
     public boolean isPhase3() { return getPhase() >= 3; }
@@ -204,6 +212,177 @@ public class YggdrasilEntity extends AbstractBoss {
     public void push(double x, double y, double z) {}
 
     // ============================================================ AI
+
+    // ============================================================ ギミック
+    private final List<UUID> gParts = new ArrayList<>();
+    private final List<Vec3> flowerSpots = new ArrayList<>();
+    private int gTimer, gCd = 300, gKind, flowerWindow;
+    private boolean barrierUp;
+    private static final int ROOT_TIME = 600, SEED_TIME = 300, FLOWER_TIME = 800;
+    private static final org.joml.Vector3f ROT = new org.joml.Vector3f(0.45F, 0.2F, 0.55F);
+    private static final org.joml.Vector3f WHITE = new org.joml.Vector3f(1.0F, 1.0F, 0.95F);
+
+    @Override
+    public void partBroken(com.chigusa.jsnboss.dungeon.GimmickPart part, DamageSource source) {
+        gParts.remove(part.getUUID());
+        if (!(level() instanceof ServerLevel sl) || gTimer <= 0) return;
+        if (gKind == 3) {
+            playSound(SoundEvents.AZALEA_LEAVES_BREAK, 2.0F, 1.4F);
+            if (flowerWindow <= 0) flowerWindow = 160;           // 1つ目を摘んだ：ここから8秒
+        }
+        if (gParts.isEmpty()) {
+            String t = gKind == 1 ? "§a枯れの根をぜんぶ壊した！" : gKind == 2 ? "§a芽をぜんぶつんだ！" : "§a白い花の結界が割れた！";
+            endGimmick(sl);
+            stagger(gKind == 3 ? 160 : 140);
+            playSound(SoundEvents.GLASS_BREAK, 3.0F, 0.5F);
+            Gimmicks.title(this, t, "§f世界樹がよろけている。今がチャンス");
+        }
+    }
+
+    private boolean tickGimmick(ServerLevel sl) {
+        if (attack == Attack.PHASE_CHANGE || attack == Attack.REBIRTH) return false;
+        int kindNow = isPhase3() ? 3 : isPhase2() ? 2 : 1;
+        if (gTimer > 0 && gKind != kindNow) endGimmick(sl);
+        if (gTimer > 0) {
+            gTimer--;
+            List<Entity> ps = Gimmicks.alive(sl, new ArrayList<>(gParts));
+            switch (gKind) {
+                case 1 -> {                                         // 枯れの根
+                    int t = ROOT_TIME - gTimer;
+                    double r = Math.min(5.0, 1.5 + t / 80.0);
+                    for (Entity e : ps) {
+                        if (tickCount % 4 == 0) Gimmicks.ring(sl, e.position().add(0, 0.1, 0), r, new DustParticleOptions(ROT, 1.4F), 16);
+                        if (tickCount % 10 == 0) Gimmicks.line(sl, e.position().add(0, 1, 0), position().add(0, 3, 0), new DustParticleOptions(ROT, 1.0F), 2.0);
+                        if (tickCount % 20 == 0) for (ServerPlayer p : Gimmicks.fighters(e, r + 1))
+                            if (Gimmicks.inside(p, e.position(), r)) p.addEffect(new MobEffectInstance(MobEffects.WITHER, 50, 1));
+                    }
+                    if (tickCount % 20 == 0) heal(12.0F * ps.size());
+                    if (gTimer % 20 == 0) Gimmicks.bar(this, 64, "§5枯れの根 のこり " + ps.size() + "   あと" + gTimer / 20 + "秒");
+                    if (gTimer == 0) {
+                        heal(300.0F * ps.size() / 4.0F + 100.0F);
+                        for (ServerPlayer p : Gimmicks.fighters(this, 24)) if (damage(p, 10.0F, 0.5)) p.addEffect(new MobEffectInstance(MobEffects.WITHER, 100, 1));
+                        Gimmicks.title(this, "§c根を吸いこんだ…", "§f世界樹の体力が戻った");
+                        endGimmick(sl);
+                    }
+                }
+                case 2 -> {                                         // 種まき
+                    if (tickCount % 6 == 0) for (Entity e : ps)
+                        sl.sendParticles(ParticleTypes.HAPPY_VILLAGER, e.getX(), e.getY() + 0.6, e.getZ(), 2, 0.3, 0.3, 0.3, 0);
+                    if (gTimer % 20 == 0) Gimmicks.bar(this, 64, "§a芽 のこり " + ps.size() + "   育つまで あと" + gTimer / 20 + "秒");
+                    if (gTimer == 0) {
+                        for (Entity e : ps) {
+                            net.minecraft.world.entity.monster.Bogged b = EntityType.BOGGED.create(sl);
+                            if (b != null) {
+                                b.moveTo(e.getX(), e.getY(), e.getZ(), random.nextFloat() * 360F, 0);
+                                b.finalizeSpawn(sl, sl.getCurrentDifficultyAt(b.blockPosition()), MobSpawnType.MOB_SUMMONED, null);
+                                b.addTag(GUARD_TAG);
+                                if (getTarget() != null) b.setTarget(getTarget());
+                                sl.addFreshEntity(b);
+                            }
+                            heal(100.0F);
+                            sl.sendParticles(ParticleTypes.COMPOSTER, e.getX(), e.getY() + 0.5, e.getZ(), 20, 0.4, 0.6, 0.4, 0);
+                        }
+                        if (!ps.isEmpty()) Gimmicks.title(this, "§c芽が育ってしまった…", "§f森の番兵が現れ、世界樹の体力が戻った");
+                        endGimmick(sl);
+                    }
+                }
+                default -> {                                        // 白い花の結界
+                    if (tickCount % 3 == 0) {
+                        double R = 5.0 * sk();
+                        for (int k = 0; k < 6; k++) {
+                            double a = random.nextDouble() * Math.PI * 2, b = random.nextDouble() * Math.PI / 2;
+                            sl.sendParticles(ParticleTypes.END_ROD, getX() + Math.cos(a) * Math.cos(b) * R, getY() + Math.sin(b) * R * 1.4,
+                                    getZ() + Math.sin(a) * Math.cos(b) * R, 1, 0, 0, 0, 0);
+                        }
+                        for (Entity e : ps) sl.sendParticles(new DustParticleOptions(WHITE, 1.2F), e.getX(), e.getY() + 1.0, e.getZ(), 2, 0.3, 0.2, 0.3, 0);
+                    }
+                    if (flowerWindow > 0 && --flowerWindow == 0 && !ps.isEmpty()) {     // 間に合わなかった：咲き直す
+                        for (Vec3 at : flowerSpots) {
+                            boolean taken = false;
+                            for (Entity e : ps) if (e.position().distanceToSqr(at) < 1) taken = true;
+                            if (taken) continue;
+                            var f = Gimmicks.part(this, com.chigusa.jsnboss.registry.ModDungeon.WHITE_FLOWER.get(), at.x, at.y, at.z, 0);
+                            if (f != null) gParts.add(f.getUUID());
+                        }
+                        playSound(SoundEvents.AMETHYST_BLOCK_CHIME, 2.0F, 1.2F);
+                        Gimmicks.bar(this, 64, "§f花が咲き直した… 8秒以内に4つとも摘もう");
+                    } else if (gTimer % 20 == 0) {
+                        Gimmicks.bar(this, 64, "§f白い花 のこり " + ps.size() + (flowerWindow > 0 ? "  §e咲き直すまで " + (flowerWindow / 20 + 1) + "秒" : "") + "   §7あと" + gTimer / 20 + "秒");
+                    }
+                    if (gTimer == 0) {
+                        playSound(SoundEvents.BEACON_POWER_SELECT, 3.0F, 0.5F);
+                        sl.sendParticles(ParticleTypes.END_ROD, getX(), getY() + 2, getZ(), 300, 12, 1, 12, 0.3);
+                        for (ServerPlayer p : Gimmicks.fighters(this, 28)) damage(p, 16.0F, 1.5);
+                        heal(300.0F);
+                        Gimmicks.title(this, "§c浄化の大波！", "§f神樹の体力が戻った");
+                        endGimmick(sl);
+                    }
+                }
+            }
+        } else if (attack == Attack.NONE && getHealth() <= getMaxHealth() * (kindNow == 1 ? 0.95F : 0.9F) && --gCd <= 0) {
+            startGimmick(sl, kindNow);
+        }
+        return false;
+    }
+
+    private void startGimmick(ServerLevel sl, int kind) {
+        gKind = kind;
+        gParts.clear();
+        flowerSpots.clear();
+        flowerWindow = 0;
+        double a0 = random.nextDouble() * Math.PI * 2;
+        if (kind == 1) {
+            for (int i = 0; i < 4; i++) {
+                double a = a0 + i * Math.PI / 2, r = 6.0 * sk() + 4;
+                var p = Gimmicks.part(this, com.chigusa.jsnboss.registry.ModDungeon.WITHERED_ROOT.get(), getX() + Math.cos(a) * r, getY(), getZ() + Math.sin(a) * r, 0);
+                if (p != null) gParts.add(p.getUUID());
+            }
+            gTimer = ROOT_TIME;
+            playSound(SoundEvents.WITHER_AMBIENT, 2.0F, 0.5F);
+            Gimmicks.title(this, "§5枯れの根", "§f枯れが広がる前に、根を4本とも壊せ！");
+        } else if (kind == 2) {
+            List<ServerPlayer> fs = Gimmicks.fighters(this, 48);
+            for (int i = 0; i < 5; i++) {
+                Vec3 c = fs.isEmpty() ? position() : fs.get(i % fs.size()).position();
+                double a = random.nextDouble() * Math.PI * 2, r = 3 + random.nextDouble() * 5;
+                double x = c.x + Math.cos(a) * r, z = c.z + Math.sin(a) * r;
+                Gimmicks.line(sl, position().add(0, getBbHeight() * 0.7, 0), new Vec3(x, c.y + 1, z), ParticleTypes.COMPOSTER, 1.5);
+                var p = Gimmicks.part(this, com.chigusa.jsnboss.registry.ModDungeon.SPROUT.get(), x, c.y, z, 0);
+                if (p != null) gParts.add(p.getUUID());
+            }
+            gTimer = SEED_TIME;
+            playSound(SoundEvents.AZALEA_LEAVES_PLACE, 3.0F, 0.6F);
+            Gimmicks.title(this, "§a種まき", "§f15秒で芽が育つ！ 芽をぜんぶつめ！");
+        } else {
+            for (int i = 0; i < 4; i++) {
+                double a = a0 + i * Math.PI / 2, r = 6.0 * sk() + 6;
+                double x = getX() + Math.cos(a) * r, z = getZ() + Math.sin(a) * r;
+                var p = Gimmicks.part(this, com.chigusa.jsnboss.registry.ModDungeon.WHITE_FLOWER.get(), x, getY(), z, 0);
+                if (p != null) { gParts.add(p.getUUID()); flowerSpots.add(p.position()); }
+            }
+            barrierUp = true;
+            gTimer = FLOWER_TIME;
+            playSound(SoundEvents.BEACON_ACTIVATE, 3.0F, 0.8F);
+            Gimmicks.title(this, "§f白い花の結界", "§f神樹は無敵！ 8秒以内に白い花を4つとも摘め！");
+        }
+        if (gParts.isEmpty()) endGimmick(sl);
+    }
+
+    private void endGimmick(ServerLevel sl) {
+        for (Entity e : Gimmicks.alive(sl, gParts)) e.discard();
+        gParts.clear();
+        flowerSpots.clear();
+        flowerWindow = 0;
+        barrierUp = false;
+        gTimer = 0;
+        gCd = 1000;
+    }
+
+    @Override
+    protected void onStagger() {
+        attack = Attack.NONE;
+    }
+
     @Override
     protected void bossAiStep() {
         this.setDeltaMovement(0, this.getDeltaMovement().y, 0);    // 一歩も動かない
@@ -215,6 +394,7 @@ public class YggdrasilEntity extends AbstractBoss {
             fruitsToSpawn = 0;
         }
         LivingEntity target = this.getTarget();
+        if (level() instanceof ServerLevel gsl && tickGimmick(gsl)) return;
         if (attack != Attack.NONE) {
             tickAttack(target);
             return;
