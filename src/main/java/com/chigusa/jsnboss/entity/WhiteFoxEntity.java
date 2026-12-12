@@ -137,6 +137,9 @@ public class WhiteFoxEntity extends AbstractBoss implements com.chigusa.jsnboss.
     private int lanternIndex(Entity e) { return lanterns.indexOf(e.getUUID()); }
 
     @Override
+    public void partBroken(com.chigusa.jsnboss.dungeon.GimmickPart part, DamageSource source) {}
+
+    @Override
     public boolean partHit(com.chigusa.jsnboss.dungeon.GimmickPart part, DamageSource source) {
         if (!(source.getEntity() instanceof ServerPlayer p) || matchTimer <= 0 || !(level() instanceof ServerLevel sl)) return true;
         int t = SHOW + MATCH_TIME - matchTimer;

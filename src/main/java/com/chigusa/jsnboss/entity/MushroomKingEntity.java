@@ -119,7 +119,7 @@ public class MushroomKingEntity extends AbstractBoss {
     private boolean anyoneSlept;
     private final java.util.Map<UUID, Integer> drowsy = new java.util.HashMap<>();
     private static final int SLEEP_TIME = 160, SLEEP_AT = 40;
-    private static final org.joml.Vector3f SPORE = new org.joml.Vector3f(0.95F, 0.7F, 0.95F);
+    private static final org.joml.Vector3f SLEEP_SPORE = new org.joml.Vector3f(0.95F, 0.7F, 0.95F);
 
     private boolean tickGimmick(ServerLevel sl) {
         if (attack == Attack.PHASE_CHANGE) return false;
@@ -131,10 +131,10 @@ public class MushroomKingEntity extends AbstractBoss {
             if (tickCount % 2 == 0) {
                 for (int i = 0; i < 12; i++) {
                     double a = random.nextDouble() * Math.PI * 2, rr = Math.sqrt(random.nextDouble()) * r;
-                    sl.sendParticles(i % 3 == 0 ? ParticleTypes.SPORE_BLOSSOM_AIR : new DustParticleOptions(SPORE, 1.5F),
+                    sl.sendParticles(i % 3 == 0 ? ParticleTypes.SPORE_BLOSSOM_AIR : new DustParticleOptions(SLEEP_SPORE, 1.5F),
                             getX() + Math.cos(a) * rr, getY() + 0.3 + random.nextDouble() * 1.5, getZ() + Math.sin(a) * rr, 1, 0, 0, 0, 0);
                 }
-                Gimmicks.ring(sl, position().add(0, 0.2, 0), r, new DustParticleOptions(SPORE, 1.0F), 24);
+                Gimmicks.ring(sl, position().add(0, 0.2, 0), r, new DustParticleOptions(SLEEP_SPORE, 1.0F), 24);
             }
             for (ServerPlayer p : Gimmicks.fighters(this, 30)) {
                 int n = drowsy.getOrDefault(p.getUUID(), 0);

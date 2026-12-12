@@ -131,6 +131,9 @@ public class FenrirEntity extends AbstractBoss implements com.chigusa.jsnboss.du
     private static final org.joml.Vector3f GOLD = new org.joml.Vector3f(1.0F, 0.85F, 0.3F);
 
     @Override
+    public void partBroken(com.chigusa.jsnboss.dungeon.GimmickPart part, DamageSource source) {}
+
+    @Override
     public boolean partHit(com.chigusa.jsnboss.dungeon.GimmickPart part, DamageSource source) { return true; }
 
     private boolean tickGimmick(ServerLevel sl) {

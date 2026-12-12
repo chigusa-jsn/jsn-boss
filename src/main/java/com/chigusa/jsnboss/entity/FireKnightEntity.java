@@ -154,6 +154,9 @@ public class FireKnightEntity extends AbstractBoss implements com.chigusa.jsnbos
     }
 
     @Override
+    public void partBroken(com.chigusa.jsnboss.dungeon.GimmickPart part, DamageSource source) {}
+
+    @Override
     public boolean partHit(com.chigusa.jsnboss.dungeon.GimmickPart part, DamageSource source) {
         if (source.getEntity() instanceof ServerPlayer && part.tag == 1 && level() instanceof ServerLevel sl) {
             part.tag = 0;
