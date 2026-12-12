@@ -1,5 +1,9 @@
 package com.chigusa.jsnboss.entity;
 
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
@@ -39,8 +43,10 @@ import java.util.UUID;
  * 泡の牢（打ち上げて落下ダメージ）・波の突進・水柱・渦潮・いななきで戦う。
  * 第2形態（HP半分）：体がもっと透き通り、泡を3つずつ飛ばし、部屋いっぱいの「大波」を使う。
  * 水はすべて見た目だけで、水ブロックは置かない。
+ * ギミック 水位：水かさがどんどん増え、深くなるほど動きにくく、息が苦しくなる。ケルピーは水の中で回復する。
+ *   まわりの水封じの貝を3つとも割ると水が引いて、ケルピーは陸に取り残されて動けなくなる。
  */
-public class KelpieEntity extends AbstractBoss {
+public class KelpieEntity extends AbstractBoss implements com.chigusa.jsnboss.dungeon.GimmickPart.Host {
     private static final String A = "animation.kelpie.";
     private static final RawAnimation IDLE = RawAnimation.begin().thenLoop(A + "idle");
     private static final RawAnimation WALK = RawAnimation.begin().thenLoop(A + "walk");
@@ -115,9 +121,87 @@ public class KelpieEntity extends AbstractBoss {
     protected boolean isInvulnerableNow() { return attack == Attack.PHASE_CHANGE; }
 
     // ============================================================ AI
+
+    // ============================================================ ギミック：水位
+    private final List<UUID> seals = new ArrayList<>();
+    private int floodTimer, floodCd = 240;
+    private double floodBase;
+    private static final int FLOOD_TIME = 360;
+    private static final org.joml.Vector3f WATER = new org.joml.Vector3f(0.3F, 0.6F, 1.0F);
+
+    @Override
+    public void partBroken(com.chigusa.jsnboss.dungeon.GimmickPart part, DamageSource source) {
+        seals.remove(part.getUUID());
+        playSound(SoundEvents.GLASS_BREAK, 1.5F, 1.3F);
+        if (seals.isEmpty() && floodTimer > 0 && level() instanceof ServerLevel sl) {
+            endFlood(sl);
+            stagger(140);
+            Gimmicks.title(this, "§a水が引いた！", "§fケルピーが陸に取り残された。今がチャンス");
+        }
+    }
+
+    private double floodLevel() {
+        int t = FLOOD_TIME - floodTimer;
+        return Math.min(2.6, t / 100.0);
+    }
+
+    private boolean tickGimmick(ServerLevel sl) {
+        if (attack == Attack.PHASE_CHANGE) return false;
+        if (floodTimer > 0) {
+            floodTimer--;
+            double lv = floodLevel(), y = floodBase + lv;
+            if (tickCount % 3 == 0) {
+                for (int i = 0; i < 40; i++) {
+                    double a = random.nextDouble() * Math.PI * 2, r = Math.sqrt(random.nextDouble()) * 16;
+                    sl.sendParticles(i % 4 == 0 ? ParticleTypes.SPLASH : new DustParticleOptions(WATER, 1.4F),
+                            getX() + Math.cos(a) * r, y, getZ() + Math.sin(a) * r, 1, 0, 0, 0, 0);
+                }
+            }
+            for (ServerPlayer p : Gimmicks.fighters(this, 20)) {
+                double depth = y - p.getY();
+                if (depth <= 0.2) continue;
+                p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 10, depth > 1.2 ? 2 : 0, false, false));
+                if (depth > 1.4 && tickCount % 20 == 0) p.hurt(damageSources().drown(), 3.0F);
+            }
+            if (tickCount % 20 == 0 && getY() < y) heal(15.0F);
+            if (floodTimer % 20 == 0) Gimmicks.bar(this, 48, "§9水位 " + String.format("%.1f", lv) + "  貝のこり " + seals.size() + "   あと" + floodTimer / 20 + "秒");
+            if (floodTimer == 0) {
+                playSound(SoundEvents.GENERIC_SPLASH, 3.0F, 0.5F);
+                for (ServerPlayer p : Gimmicks.fighters(this, 16)) damage(p, dmg(14, 16), 1.5);
+                Gimmicks.title(this, "§c大波が押し寄せた！", "");
+                endFlood(sl);
+            }
+        } else if (attack == Attack.NONE && getHealth() <= getMaxHealth() * 0.9F && --floodCd <= 0) {
+            floodBase = getY();
+            double a0 = random.nextDouble() * Math.PI * 2;
+            for (int i = 0; i < 3; i++) {
+                double a = a0 + i * Math.PI * 2 / 3;
+                var s = Gimmicks.part(this, com.chigusa.jsnboss.registry.ModDungeon.WATER_SEAL.get(), getX() + Math.cos(a) * 9, getY(), getZ() + Math.sin(a) * 9, 0);
+                if (s != null) seals.add(s.getUUID());
+            }
+            floodTimer = FLOOD_TIME;
+            playSound(SoundEvents.AMBIENT_UNDERWATER_ENTER, 3.0F, 0.6F);
+            Gimmicks.title(this, "§9水位", "§f水かさが増していく！ 水封じの貝を3つ割れ！");
+        }
+        return false;
+    }
+
+    private void endFlood(ServerLevel sl) {
+        for (Entity e : Gimmicks.alive(sl, seals)) e.discard();
+        seals.clear();
+        floodTimer = 0;
+        floodCd = 900;
+    }
+
+    @Override
+    protected void onStagger() {
+        attack = Attack.NONE;
+    }
+
     @Override
     protected void bossAiStep() {
         LivingEntity target = this.getTarget();
+        if (level() instanceof ServerLevel gsl && tickGimmick(gsl)) return;
         this.setAirSupply(this.getMaxAirSupply());   // 水の馬なのでおぼれない
         tickPillars();
 

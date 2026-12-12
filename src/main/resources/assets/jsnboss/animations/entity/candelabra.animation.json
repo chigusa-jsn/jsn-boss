@@ -1,0 +1,50 @@
+{
+ "format_version": "1.8.0",
+ "animations": {
+  "animation.candelabra.idle": {
+   "loop": true,
+   "animation_length": 2.0,
+   "bones": {
+    "stand": {
+     "scale": {
+      "0.0": [
+       1,
+       1,
+       1
+      ],
+      "2.0": [
+       1,
+       1,
+       1
+      ]
+     }
+    }
+   }
+  },
+  "animation.candelabra.death": {
+   "loop": "hold_on_last_frame",
+   "animation_length": 0.5,
+   "bones": {
+    "root": {
+     "scale": {
+      "0.0": [
+       1,
+       1,
+       1
+      ],
+      "0.3": [
+       1.15,
+       1.15,
+       1.15
+      ],
+      "0.5": [
+       0.01,
+       0.01,
+       0.01
+      ]
+     }
+    }
+   }
+  }
+ }
+}

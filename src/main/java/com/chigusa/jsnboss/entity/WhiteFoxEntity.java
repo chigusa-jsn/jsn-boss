@@ -1,5 +1,6 @@
 package com.chigusa.jsnboss.entity;
 
+import net.minecraft.server.level.ServerPlayer;
 import com.chigusa.jsnboss.registry.ModEntities;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
@@ -41,8 +42,10 @@ import java.util.UUID;
  * 光の白狐。9本の尻尾を持つ白い狐。距離をとって光の魔法で戦う。
  * 第2形態（HP800以下）：尻尾が金色に輝き、幻の分身・光の剣の雨を使う。
  * 同じクラスで分身（WHITE_FOX_CLONE）も動く。分身は1発で消え、尻尾が光っていない。
+ * ギミック 狐火あわせ：灯籠が4つ立ち、白狐が狐火で順番に灯していく。同じ順番で灯籠を叩くと
+ *   白狐は目を回す。順番をまちがえると狐火がはじけて、白狐の体力が戻る。
  */
-public class WhiteFoxEntity extends AbstractBoss {
+public class WhiteFoxEntity extends AbstractBoss implements com.chigusa.jsnboss.dungeon.GimmickPart.Host {
     private static final String A = "animation.white_fox.";
     private static final RawAnimation IDLE = RawAnimation.begin().thenLoop(A + "idle");
     private static final RawAnimation WALK = RawAnimation.begin().thenLoop(A + "walk");
@@ -123,9 +126,105 @@ public class WhiteFoxEntity extends AbstractBoss {
     }
 
     // ============================================================ AI
+
+    // ============================================================ ギミック：狐火あわせ
+    private final List<UUID> lanterns = new ArrayList<>();
+    private final List<Integer> order = new ArrayList<>();
+    private int matchTimer, matchCd = 240, matchStep;
+    private static final int SHOW = 100, MATCH_TIME = 400;
+    private static final org.joml.Vector3f FOXFIRE = new org.joml.Vector3f(0.55F, 0.85F, 1.0F);
+
+    private int lanternIndex(Entity e) { return lanterns.indexOf(e.getUUID()); }
+
+    @Override
+    public boolean partHit(com.chigusa.jsnboss.dungeon.GimmickPart part, DamageSource source) {
+        if (!(source.getEntity() instanceof ServerPlayer p) || matchTimer <= 0 || !(level() instanceof ServerLevel sl)) return true;
+        int t = SHOW + MATCH_TIME - matchTimer;
+        if (t < SHOW || part.tag == 1) return true;                // まだお手本中 / もう灯っている
+        int idx = lanternIndex(part);
+        if (idx == order.get(matchStep)) {
+            part.tag = 1;
+            matchStep++;
+            playSound(SoundEvents.NOTE_BLOCK_CHIME.value(), 2.0F, 0.8F + matchStep * 0.2F);
+            sl.sendParticles(new DustParticleOptions(FOXFIRE, 2.0F), part.getX(), part.getY() + 1.4, part.getZ(), 20, 0.3, 0.4, 0.3, 0);
+            if (matchStep >= order.size()) {
+                endMatch(sl);
+                stagger(120);
+                Gimmicks.title(this, "§a狐火あわせ 成功！", "§f白狐が目を回している。今がチャンス");
+            }
+        } else {
+            sl.sendParticles(ParticleTypes.FLASH, part.getX(), part.getY() + 1, part.getZ(), 1, 0, 0, 0, 0);
+            damage(p, 8.0F, 0.8);
+            heal(100.0F);
+            endMatch(sl);
+            playSound(SoundEvents.FOX_SCREECH, 2.0F, 1.2F);
+            Gimmicks.title(this, "§c順番がちがう！", "§f狐火がはじけ、白狐の体力が戻った");
+        }
+        return true;
+    }
+
+    private boolean tickGimmick(ServerLevel sl) {
+        if (isClone() || attack == Attack.PHASE_CHANGE) return false;
+        if (matchTimer > 0) {
+            matchTimer--;
+            int t = SHOW + MATCH_TIME - matchTimer;
+            List<Entity> ls = Gimmicks.alive(sl, new ArrayList<>(lanterns));
+            if (ls.size() < lanterns.size()) { endMatch(sl); return false; }
+            if (t <= SHOW && t % 20 == 0 && t / 20 - 1 < order.size()) {   // お手本：順番に灯す
+                Entity l = sl.getEntity(lanterns.get(order.get(t / 20 - 1)));
+                if (l != null) {
+                    Gimmicks.line(sl, position().add(0, 1.5, 0), l.position().add(0, 1.4, 0), new DustParticleOptions(FOXFIRE, 1.0F), 0.6);
+                    sl.sendParticles(ParticleTypes.END_ROD, l.getX(), l.getY() + 1.4, l.getZ(), 30, 0.2, 1.2, 0.2, 0.02);
+                    playSound(SoundEvents.NOTE_BLOCK_CHIME.value(), 2.0F, 0.8F + (t / 20) * 0.2F);
+                }
+            }
+            if (t == SHOW) Gimmicks.title(this, "", "§f同じ順番で、灯籠を叩け！");
+            if (t > SHOW && tickCount % 5 == 0)
+                for (Entity l : ls) if (((com.chigusa.jsnboss.dungeon.GimmickPart) l).tag == 1) sl.sendParticles(new DustParticleOptions(FOXFIRE, 1.2F), l.getX(), l.getY() + 1.4, l.getZ(), 3, 0.15, 0.15, 0.15, 0);
+            if (t > SHOW && matchTimer % 20 == 0) Gimmicks.bar(this, 48, "§b狐火あわせ " + matchStep + " / " + order.size() + "   あと" + matchTimer / 20 + "秒");
+            if (matchTimer == 0) {
+                heal(100.0F);
+                endMatch(sl);
+                Gimmicks.title(this, "§c時間切れ…", "§f白狐の体力が戻った");
+            }
+        } else if (attack == Attack.NONE && getHealth() <= getMaxHealth() * 0.9F && --matchCd <= 0) {
+            lanterns.clear();
+            double a0 = random.nextDouble() * Math.PI * 2;
+            for (int i = 0; i < 4; i++) {
+                double a = a0 + i * Math.PI / 2;
+                var l = Gimmicks.part(this, com.chigusa.jsnboss.registry.ModDungeon.STONE_LANTERN.get(), getX() + Math.cos(a) * 8, getY(), getZ() + Math.sin(a) * 8, 0);
+                if (l != null) lanterns.add(l.getUUID());
+            }
+            if (lanterns.size() < 4) { endMatch(sl); return false; }
+            order.clear();
+            for (int i = 0; i < 4; i++) order.add(i);
+            java.util.Collections.shuffle(order, new java.util.Random(random.nextLong()));
+            matchStep = 0;
+            matchTimer = SHOW + MATCH_TIME;
+            Gimmicks.title(this, "§b狐火あわせ", "§f狐火が灯る順番を覚えて！");
+        }
+        return false;
+    }
+
+    private void endMatch(ServerLevel sl) {
+        for (Entity e : Gimmicks.alive(sl, lanterns)) {
+            sl.sendParticles(ParticleTypes.CLOUD, e.getX(), e.getY() + 1, e.getZ(), 8, 0.3, 0.6, 0.3, 0.02);
+            e.discard();
+        }
+        lanterns.clear();
+        matchTimer = 0;
+        matchCd = 900;
+    }
+
+    @Override
+    protected void onStagger() {
+        attack = Attack.NONE;
+    }
+
     @Override
     protected void bossAiStep() {
         LivingEntity target = this.getTarget();
+        if (level() instanceof ServerLevel gsl && tickGimmick(gsl)) return;
         tickInvertZones();
         if (isClone() && cloneExpired()) {
             vanishBurst(this.position());

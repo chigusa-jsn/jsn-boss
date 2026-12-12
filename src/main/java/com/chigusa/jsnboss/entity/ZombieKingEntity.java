@@ -1,5 +1,8 @@
 package com.chigusa.jsnboss.entity;
 
+import net.minecraft.world.entity.Entity;
+import java.util.UUID;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.DustParticleOptions;
@@ -45,8 +48,10 @@ import java.util.Map;
  * ゾンビの王。重くて遅いが一撃が重い。手下が生きている間は体力が回復していく。
  * 第2形態「不死の王」（HP1000以下）：毒のブレス、死者の手、2重の衝撃波、手下が近衛兵に。
  * 第2形態で倒されると、一度だけ王冠が光って HP500 で復活する。
+ * ギミック 王冠：王冠が頭から転がり落ち、手下が拾いに走る。手下が持ち帰ると王の体力が戻る。
+ *   先に王冠を壊すと王はよろけて、そのうえ第2形態の復活ができなくなる。王冠がないあいだは受けるダメージ1.3倍。
  */
-public class ZombieKingEntity extends AbstractBoss {
+public class ZombieKingEntity extends AbstractBoss implements com.chigusa.jsnboss.dungeon.GimmickPart.Host {
     private static final String A = "animation.zombie_king.";
     private static final RawAnimation IDLE = RawAnimation.begin().thenLoop(A + "idle");
     private static final RawAnimation WALK = RawAnimation.begin().thenLoop(A + "walk");
@@ -134,9 +139,79 @@ public class ZombieKingEntity extends AbstractBoss {
     }
 
     // ============================================================ AI
+
+    // ============================================================ ギミック：王冠
+    private UUID crown;
+    private boolean crownLost;
+    private int crownTimer, crownCd = 300;
+
+    @Override
+    public void partBroken(com.chigusa.jsnboss.dungeon.GimmickPart part, DamageSource source) {
+        if (!part.getUUID().equals(crown)) return;
+        crown = null;
+        crownTimer = 0;
+        crownLost = true;
+        stagger(120);
+        playSound(SoundEvents.ITEM_BREAK, 2.5F, 0.5F);
+        if (level() instanceof ServerLevel sl)
+            sl.sendParticles(ParticleTypes.SOUL, part.getX(), part.getY() + 0.5, part.getZ(), 30, 0.4, 0.4, 0.4, 0.05);
+        Gimmicks.title(this, "§a王冠をこわした！", "§fもう王は復活できない。今がチャンス");
+    }
+
+    @Override
+    public boolean hurt(DamageSource source, float amount) {
+        if (crownTimer > 0 || crownLost) amount *= 1.3F;
+        return super.hurt(source, amount);
+    }
+
+    private boolean tickGimmick(ServerLevel sl) {
+        if (attack == Attack.PHASE_CHANGE || attack == Attack.REVIVE) return false;
+        if (crownTimer > 0) {
+            crownTimer--;
+            Entity c = crown != null ? sl.getEntity(crown) : null;
+            if (c == null || !c.isAlive()) { crownTimer = 0; return false; }
+            if (tickCount % 4 == 0) sl.sendParticles(ParticleTypes.HAPPY_VILLAGER, c.getX(), c.getY() + 0.8, c.getZ(), 2, 0.3, 0.3, 0.3, 0);
+            boolean back = crownTimer == 0;
+            for (net.minecraft.world.entity.monster.Zombie z : minions()) {
+                z.setTarget(null);
+                if (tickCount % 10 == 0) z.getNavigation().moveTo(c.getX(), c.getY(), c.getZ(), 1.3);
+                if (z.distanceToSqr(c) < 1.6 * 1.6) back = true;
+            }
+            if (crownTimer % 20 == 0) Gimmicks.bar(this, 48, "§6手下が王冠を拾いに行く！ 先に壊せ（あと" + crownTimer / 20 + "秒）");
+            if (back) {
+                c.discard();
+                crown = null;
+                crownTimer = 0;
+                heal(200.0F);
+                addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, 300, 0));
+                playSound(SoundEvents.ZOMBIE_VILLAGER_CURE, 2.0F, 0.6F);
+                sl.sendParticles(ParticleTypes.HAPPY_VILLAGER, getX(), getY() + getBbHeight(), getZ(), 30, 0.6, 0.4, 0.6, 0);
+                Gimmicks.title(this, "§c王冠が戻った…", "§f王の体力が戻り、力が増した");
+            }
+        } else if (!crownLost && crown == null && attack == Attack.NONE && getHealth() <= getMaxHealth() * 0.85F && --crownCd <= 0) {
+            double a = random.nextDouble() * Math.PI * 2, r = 9 + random.nextDouble() * 3;
+            var c = Gimmicks.part(this, com.chigusa.jsnboss.registry.ModDungeon.KING_CROWN.get(), getX() + Math.cos(a) * r, getY(), getZ() + Math.sin(a) * r, 0);
+            if (c != null) {
+                crown = c.getUUID();
+                crownTimer = 400;
+                crownCd = 900;
+                summon(getTarget(), 2, isPhase2());
+                playSound(SoundEvents.ARMOR_EQUIP_GOLD.value(), 2.0F, 0.5F);
+                Gimmicks.title(this, "§6王冠が落ちた！", "§f手下より先に、王冠を壊せ！");
+            }
+        }
+        return false;
+    }
+
+    @Override
+    protected void onStagger() {
+        attack = Attack.NONE;
+    }
+
     @Override
     protected void bossAiStep() {
         LivingEntity target = this.getTarget();
+        if (level() instanceof ServerLevel gsl && tickGimmick(gsl)) return;
 
         // 手下が生きている間、1体につき毎秒2回復
         if (this.tickCount % 20 == 0 && attack != Attack.REVIVE) {
@@ -409,14 +484,14 @@ public class ZombieKingEntity extends AbstractBoss {
 
     @Override
     protected int bossBarsLeft() {
-        return !isPhase2() ? 2 : revived ? 0 : 1;
+        return !isPhase2() ? 2 : (revived || crownLost) ? 0 : 1;
     }
 
     // ============================================================ revive / death
     /** 第2形態で倒されたら、一度だけ死なずに復活の動きに入る（/kill では復活しない） */
     @Override
     public void die(DamageSource source) {
-        if (!level().isClientSide && isPhase2() && !revived && !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+        if (!level().isClientSide && isPhase2() && !revived && !crownLost && !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) {
             revived = true;
             this.setHealth(1.0F);
             this.startAttack(Attack.REVIVE);

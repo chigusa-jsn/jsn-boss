@@ -33,6 +33,22 @@ anim("night_egg", "death", 0.4, shrink("egg", 0.4))
 anim("shadow_blade", "idle", 1.0, {"blade": {"rotation": keys((0, [0, 0, 3]), (0.5, [0, 0, -3]), (1.0, [0, 0, 3]))},
                                    "pool": {"scale": keys((0, [1, 1, 1]), (0.5, [1.15, 1, 1.15]), (1.0, [1, 1, 1]))}}, loop=True)
 anim("shadow_blade", "death", 0.5, shrink("root", 0.5))
+anim("rune_stone", "idle", 2.0, {"chain": {"scale": keys((0, [1, 1, 1]), (1.0, [1.06, 1, 1.06]), (2.0, [1, 1, 1]))}}, loop=True)
+anim("rune_stone", "death", 0.6, shrink("root", 0.6))
+anim("king_crown", "idle", 2.0, {"crown": {"rotation": keys((0, Z), (1.0, [0, 180, 0]), (2.0, [0, 360, 0])),
+                                          "position": keys((0, Z), (1.0, [0, 1.5, 0]), (2.0, Z))}}, loop=True)
+anim("king_crown", "death", 0.5, shrink("root", 0.5))
+anim("stone_lantern", "idle", 2.0, {"lantern": {"scale": keys((0, [1, 1, 1]), (2, [1, 1, 1]))}}, loop=True)
+anim("stone_lantern", "death", 0.5, shrink("root", 0.5))
+anim("water_seal", "idle", 1.6, {"seal": {"position": keys((0, Z), (0.8, [0, 0.8, 0]), (1.6, Z))}}, loop=True)
+anim("water_seal", "death", 0.5, shrink("root", 0.5))
+anim("creeper_egg", "idle", 1.2, {"egg": {"scale": keys((0, [1, 1, 1]), (0.6, [1.08, 0.94, 1.08]), (1.2, [1, 1, 1]))}}, loop=True)
+anim("creeper_egg", "death", 0.4, shrink("egg", 0.4))
+anim("candelabra", "idle", 2.0, {"stand": {"scale": keys((0, [1, 1, 1]), (2, [1, 1, 1]))}}, loop=True)
+anim("candelabra", "death", 0.5, shrink("root", 0.5))
+anim("void_crystal", "idle", 2.0, {"crystal": {"rotation": keys((0, Z), (2.0, [0, 360, 0])),
+                                              "position": keys((0, Z), (1.0, [0, 2, 0]), (2.0, Z))}}, loop=True)
+anim("void_crystal", "death", 0.4, shrink("root", 0.4))
 
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)

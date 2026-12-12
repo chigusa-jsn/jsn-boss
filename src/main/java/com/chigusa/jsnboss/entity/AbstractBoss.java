@@ -111,8 +111,32 @@ public abstract class AbstractBoss extends Monster implements GeoEntity {
     @Override
     protected void customServerAiStep() {
         super.customServerAiStep();
+        if (gimmickStagger > 0) {                               // ギミック成功：よろけて動けない
+            gimmickStagger--;
+            this.getNavigation().stop();
+            this.setDeltaMovement(0, getDeltaMovement().y, 0);
+            if (gimmickStagger % 5 == 0 && level() instanceof net.minecraft.server.level.ServerLevel sl)
+                sl.sendParticles(net.minecraft.core.particles.ParticleTypes.CRIT, getX(), getY() + getBbHeight() + 0.4, getZ(), 5, getBbWidth() * 0.3, 0.2, getBbWidth() * 0.3, 0.05);
+            return;
+        }
         bossAiStep();
     }
+
+    // ============================================================ ギミックのよろけ（どのボスでも使える）
+    private int gimmickStagger;
+
+    public boolean isStaggered() { return gimmickStagger > 0; }
+
+    /** ticks のあいだ、よろけて動けない（受けるダメージ1.5倍）。技は onStagger() で止める */
+    protected void stagger(int ticks) {
+        gimmickStagger = ticks;
+        this.getNavigation().stop();
+        onStagger();
+        playSound(net.minecraft.sounds.SoundEvents.PLAYER_ATTACK_CRIT, 2.0F, 0.5F);
+    }
+
+    /** よろけたとき：技を止めるなど（各ボスで書く） */
+    protected void onStagger() {}
 
     // ============================================================ boss bar
     // キングダムハーツ方式：形態ごとにバーが1本。なくなったら次の形態で満タンから。
@@ -228,6 +252,7 @@ public abstract class AbstractBoss extends Monster implements GeoEntity {
     @Override
     public boolean hurt(DamageSource source, float amount) {
         if (isInvulnerableNow()) return false;
+        if (gimmickStagger > 0) amount *= 1.5F;
         return super.hurt(source, amount);
     }
 

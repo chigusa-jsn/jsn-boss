@@ -1,5 +1,7 @@
 package com.chigusa.jsnboss.entity;
 
+import net.minecraft.world.entity.Entity;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
@@ -42,8 +44,10 @@ import java.util.UUID;
  * 虚空の監視者（エンダーマンのボス、未来風）。テレポートを多用し、レーザー・ドローン・伸びる腕で戦う。
  * 飛び道具は半分の確率でテレポートしてかわす。
  * 第2形態（HP800以下）：光が紫からシアンに変わる。重力異常と虚空の崩壊（ブラックホール）が増える。
+ * ギミック 虚空の結晶：結晶が3つ現れ、5秒ごとにテレポートする。結晶があるあいだ監視者はダメージを7割防ぐ。
+ *   3つとも壊すと動けなくなる。30秒たっても残っていると、結晶を吸いこんで体力が戻る。
  */
-public class EnderSentinelEntity extends AbstractBoss {
+public class EnderSentinelEntity extends AbstractBoss implements com.chigusa.jsnboss.dungeon.GimmickPart.Host {
     private static final String A = "animation.ender_sentinel.";
     private static final RawAnimation IDLE = RawAnimation.begin().thenLoop(A + "idle");
     private static final RawAnimation WALK = RawAnimation.begin().thenLoop(A + "walk");
@@ -127,13 +131,78 @@ public class EnderSentinelEntity extends AbstractBoss {
                 if (teleport(getX() + Math.cos(a) * r, getZ() + Math.sin(a) * r)) return false;
             }
         }
+        if (crystalTimer > 0 && !crystals.isEmpty()) {
+            amount *= 0.3F;
+            if (level() instanceof ServerLevel sl) sl.sendParticles(ParticleTypes.REVERSE_PORTAL, getX(), getY() + 1.5, getZ(), 10, 0.5, 0.8, 0.5, 0.05);
+        }
         return super.hurt(source, amount);
     }
 
     // ============================================================ AI
+
+    // ============================================================ ギミック：虚空の結晶
+    private final List<UUID> crystals = new ArrayList<>();
+    private int crystalTimer, crystalCd = 200;
+    private static final int CRYSTAL_TIME = 600;
+
+    @Override
+    public void partBroken(com.chigusa.jsnboss.dungeon.GimmickPart part, DamageSource source) {
+        crystals.remove(part.getUUID());
+        playSound(SoundEvents.AMETHYST_BLOCK_BREAK, 2.0F, 0.6F);
+        if (crystals.isEmpty() && crystalTimer > 0) {
+            crystalTimer = 0;
+            crystalCd = 900;
+            stagger(140);
+            Gimmicks.title(this, "§a結晶をぜんぶ壊した！", "§f監視者が動けない。今がチャンス");
+        }
+    }
+
+    private boolean tickGimmick(ServerLevel sl) {
+        if (attack == Attack.PHASE_CHANGE) return false;
+        if (crystalTimer > 0) {
+            crystalTimer--;
+            List<Entity> cs = Gimmicks.alive(sl, crystals);
+            if (tickCount % 5 == 0) for (Entity c : cs)
+                Gimmicks.line(sl, c.position().add(0, 1.2, 0), position().add(0, 1.6, 0), ParticleTypes.REVERSE_PORTAL, 1.0);
+            if (crystalTimer % 100 == 0 && crystalTimer > 0) for (Entity c : cs) {     // テレポート
+                sl.sendParticles(ParticleTypes.PORTAL, c.getX(), c.getY() + 1, c.getZ(), 30, 0.3, 0.6, 0.3, 0.3);
+                double a = random.nextDouble() * Math.PI * 2, r = 6 + random.nextDouble() * 7;
+                double x = getX() + Math.cos(a) * r, z = getZ() + Math.sin(a) * r;
+                c.teleportTo(x, groundY(x, getY() + 3, z), z);
+                c.playSound(SoundEvents.ENDERMAN_TELEPORT, 1.0F, 1.4F);
+            }
+            if (crystalTimer % 20 == 0) Gimmicks.bar(this, 48, "§5虚空の結晶 のこり " + cs.size() + "   あと" + crystalTimer / 20 + "秒");
+            if (crystalTimer == 0) {
+                for (Entity c : cs) c.discard();
+                crystals.clear();
+                heal(150.0F);
+                crystalCd = 900;
+                playSound(SoundEvents.BEACON_POWER_SELECT, 2.0F, 0.6F);
+                Gimmicks.title(this, "§c結晶を吸いこんだ…", "§f監視者の体力が戻った");
+            }
+        } else if (attack == Attack.NONE && getHealth() <= getMaxHealth() * 0.9F && --crystalCd <= 0) {
+            double a0 = random.nextDouble() * Math.PI * 2;
+            for (int i = 0; i < 3; i++) {
+                double a = a0 + i * Math.PI * 2 / 3;
+                var c = Gimmicks.part(this, com.chigusa.jsnboss.registry.ModDungeon.VOID_CRYSTAL.get(), getX() + Math.cos(a) * 9, getY(), getZ() + Math.sin(a) * 9, 0);
+                if (c != null) crystals.add(c.getUUID());
+            }
+            crystalTimer = CRYSTAL_TIME;
+            playSound(SoundEvents.END_PORTAL_SPAWN, 1.0F, 1.6F);
+            Gimmicks.title(this, "§5虚空の結晶", "§f結晶が守っている。テレポートする前に壊せ！");
+        }
+        return false;
+    }
+
+    @Override
+    protected void onStagger() {
+        attack = Attack.NONE;
+    }
+
     @Override
     protected void bossAiStep() {
         LivingEntity target = this.getTarget();
+        if (level() instanceof ServerLevel gsl && tickGimmick(gsl)) return;
         if (attack != Attack.NONE) {
             tickAttack(target);
             return;

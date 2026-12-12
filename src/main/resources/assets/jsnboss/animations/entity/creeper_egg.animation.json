@@ -1,0 +1,55 @@
+{
+ "format_version": "1.8.0",
+ "animations": {
+  "animation.creeper_egg.idle": {
+   "loop": true,
+   "animation_length": 1.2,
+   "bones": {
+    "egg": {
+     "scale": {
+      "0.0": [
+       1,
+       1,
+       1
+      ],
+      "0.6": [
+       1.08,
+       0.94,
+       1.08
+      ],
+      "1.2": [
+       1,
+       1,
+       1
+      ]
+     }
+    }
+   }
+  },
+  "animation.creeper_egg.death": {
+   "loop": "hold_on_last_frame",
+   "animation_length": 0.4,
+   "bones": {
+    "egg": {
+     "scale": {
+      "0.0": [
+       1,
+       1,
+       1
+      ],
+      "0.24": [
+       1.15,
+       1.15,
+       1.15
+      ],
+      "0.4": [
+       0.01,
+       0.01,
+       0.01
+      ]
+     }
+    }
+   }
+  }
+ }
+}

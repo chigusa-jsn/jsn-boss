@@ -1,5 +1,9 @@
 package com.chigusa.jsnboss.entity;
 
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleOptions;
@@ -51,8 +55,10 @@ import java.util.UUID;
  * 技はすべて「状態機械」で動く：startAttack() で技を始め、tickAttack() で
  * アニメーションの決まったタイミング（tick）に当たり判定や弾の発射を行う。
  * 1 tick = 0.05 秒。アニメーションの秒数 × 20 = tick。
+ * ギミック 燭台：まわりに燭台が4つ立ち、灯っているあいだ騎士は炎に守られる（受けるダメージ半分）。
+ *   燭台を叩くと火が消える。騎士はときどき火を灯し直す。4つ同時に消すと炎が尽きて動けなくなる。
  */
-public class FireKnightEntity extends AbstractBoss {
+public class FireKnightEntity extends AbstractBoss implements com.chigusa.jsnboss.dungeon.GimmickPart.Host {
 
 
     // ------------------------------------------------------------ animations
@@ -126,9 +132,98 @@ public class FireKnightEntity extends AbstractBoss {
         ambientParticles();
     }
 
+
+    // ============================================================ ギミック：燭台
+    private final List<UUID> candles = new ArrayList<>();
+    private int candleTimer, candleCd = 200;
+    private static final int CANDLE_TIME = 600;
+
+    private int litCandles(ServerLevel sl) {
+        int n = 0;
+        for (Entity e : Gimmicks.alive(sl, candles)) if (((com.chigusa.jsnboss.dungeon.GimmickPart) e).tag == 1) n++;
+        return n;
+    }
+
+    @Override
+    public boolean hurt(DamageSource source, float amount) {
+        if (candleTimer > 0 && level() instanceof ServerLevel sl && litCandles(sl) > 0) {
+            amount *= 0.5F;
+            sl.sendParticles(ParticleTypes.FLAME, getX(), getY() + 1.2, getZ(), 6, 0.5, 0.6, 0.5, 0.02);
+        }
+        return super.hurt(source, amount);
+    }
+
+    @Override
+    public boolean partHit(com.chigusa.jsnboss.dungeon.GimmickPart part, DamageSource source) {
+        if (source.getEntity() instanceof ServerPlayer && part.tag == 1 && level() instanceof ServerLevel sl) {
+            part.tag = 0;
+            playSound(SoundEvents.FIRE_EXTINGUISH, 1.5F, 1.0F);
+            sl.sendParticles(ParticleTypes.SMOKE, part.getX(), part.getY() + 1.4, part.getZ(), 12, 0.3, 0.1, 0.1, 0.02);
+            if (litCandles(sl) == 0) {
+                endCandles(sl);
+                stagger(140);
+                Gimmicks.title(this, "§a燭台の火が消えた！", "§f騎士の炎が尽きた。今がチャンス");
+            }
+        }
+        return true;
+    }
+
+    private boolean tickGimmick(ServerLevel sl) {
+        if (attack == Attack.PHASE_CHANGE) return false;
+        if (candleTimer > 0) {
+            candleTimer--;
+            List<Entity> cs = Gimmicks.alive(sl, candles);
+            for (Entity e : cs) {
+                if (((com.chigusa.jsnboss.dungeon.GimmickPart) e).tag != 1) continue;
+                if (tickCount % 3 == 0) sl.sendParticles(ParticleTypes.FLAME, e.getX(), e.getY() + 1.3, e.getZ(), 3, 0.3, 0.05, 0.05, 0.005);
+                if (tickCount % 8 == 0) Gimmicks.line(sl, e.position().add(0, 1.3, 0), position().add(0, 1.4, 0), ParticleTypes.SMALL_FLAME, 1.2);
+            }
+            if (candleTimer % 100 == 50) {                           // 消えた燭台を1つ灯し直す
+                for (Entity e : cs) if (((com.chigusa.jsnboss.dungeon.GimmickPart) e).tag == 0) {
+                    ((com.chigusa.jsnboss.dungeon.GimmickPart) e).tag = 1;
+                    Gimmicks.line(sl, position().add(0, 1.4, 0), e.position().add(0, 1.3, 0), ParticleTypes.FLAME, 0.5);
+                    playSound(SoundEvents.FIRECHARGE_USE, 1.5F, 0.8F);
+                    break;
+                }
+            }
+            if (candleTimer % 20 == 0) Gimmicks.bar(this, 48, "§6燭台 灯っている " + litCandles(sl) + " / 4   あと" + candleTimer / 20 + "秒");
+            if (candleTimer == 0) {
+                playSound(SoundEvents.BLAZE_SHOOT, 3.0F, 0.5F);
+                sl.sendParticles(ParticleTypes.FLAME, getX(), getY() + 1, getZ(), 150, 4, 0.5, 4, 0.1);
+                for (ServerPlayer p : Gimmicks.fighters(this, 9)) if (damage(p, dmg(12, 15), 1.2)) p.igniteForSeconds(4);
+                Gimmicks.title(this, "§c炎があふれ出した！", "");
+                endCandles(sl);
+            }
+        } else if (attack == Attack.NONE && getHealth() <= getMaxHealth() * 0.9F && --candleCd <= 0) {
+            double a0 = random.nextDouble() * Math.PI * 2;
+            for (int i = 0; i < 4; i++) {
+                double a = a0 + i * Math.PI / 2;
+                var c = Gimmicks.part(this, com.chigusa.jsnboss.registry.ModDungeon.CANDELABRA.get(), getX() + Math.cos(a) * 9, getY(), getZ() + Math.sin(a) * 9, 1);
+                if (c != null) candles.add(c.getUUID());
+            }
+            candleTimer = CANDLE_TIME;
+            playSound(SoundEvents.BLAZE_AMBIENT, 2.0F, 0.6F);
+            Gimmicks.title(this, "§6燭台", "§f燭台を叩いて、4つ同時に火を消せ！");
+        }
+        return false;
+    }
+
+    private void endCandles(ServerLevel sl) {
+        for (Entity e : Gimmicks.alive(sl, candles)) e.discard();
+        candles.clear();
+        candleTimer = 0;
+        candleCd = 900;
+    }
+
+    @Override
+    protected void onStagger() {
+        attack = Attack.NONE;
+    }
+
     @Override
     protected void bossAiStep() {
         LivingEntity target = this.getTarget();
+        if (level() instanceof ServerLevel gsl && tickGimmick(gsl)) return;
         if (attack != Attack.NONE) {
             tickAttack(target);
             return;

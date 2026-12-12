@@ -252,6 +252,20 @@ public final class ModDungeon {
             mob("night_egg", GimmickPart::new, 1.0F, 1.0F, true, () -> GimmickPart.attributes(40.0), 0x2A2E4A, 0x9AE0FF);
     public static final DeferredHolder<EntityType<?>, EntityType<GimmickPart>> SHADOW_BLADE =
             mob("shadow_blade", GimmickPart::new, 0.8F, 1.6F, true, () -> GimmickPart.attributes(30.0), 0x1A1424, 0xFF2A3A);
+    public static final DeferredHolder<EntityType<?>, EntityType<GimmickPart>> RUNE_STONE =
+            mob("rune_stone", GimmickPart::new, 1.0F, 1.8F, true, () -> GimmickPart.attributes(60.0), 0x7A8290, 0xFFD75A);
+    public static final DeferredHolder<EntityType<?>, EntityType<GimmickPart>> KING_CROWN =
+            mob("king_crown", GimmickPart::new, 0.8F, 0.7F, true, () -> GimmickPart.attributes(60.0), 0xC8A040, 0x3AFF6A);
+    public static final DeferredHolder<EntityType<?>, EntityType<GimmickPart>> STONE_LANTERN =
+            mob("stone_lantern", GimmickPart::new, 0.8F, 1.5F, true, () -> GimmickPart.attributes(60.0), 0xC8C4BC, 0xFFF6D0);
+    public static final DeferredHolder<EntityType<?>, EntityType<GimmickPart>> WATER_SEAL =
+            mob("water_seal", GimmickPart::new, 0.8F, 1.0F, true, () -> GimmickPart.attributes(40.0), 0xE8D8C0, 0x3AB0FF);
+    public static final DeferredHolder<EntityType<?>, EntityType<GimmickPart>> CREEPER_EGG =
+            mob("creeper_egg", GimmickPart::new, 0.8F, 0.9F, true, () -> GimmickPart.attributes(30.0), 0x4AB04A, 0x1A5A1A);
+    public static final DeferredHolder<EntityType<?>, EntityType<GimmickPart>> CANDELABRA =
+            mob("candelabra", GimmickPart::new, 0.8F, 1.7F, true, () -> GimmickPart.attributes(60.0), 0x3A3A40, 0xFF9A2A);
+    public static final DeferredHolder<EntityType<?>, EntityType<GimmickPart>> VOID_CRYSTAL =
+            mob("void_crystal", GimmickPart::new, 0.7F, 1.6F, true, () -> GimmickPart.attributes(40.0), 0x5A1A8A, 0xC080FF);
     public static final DeferredHolder<EntityType<?>, EntityType<GimmickPart>> YARN_BALL =
             mob("yarn_ball", GimmickPart::new, 1.2F, 1.2F, true, GimmickPart::small, 0xE86A8A, 0xFFE27A);
 

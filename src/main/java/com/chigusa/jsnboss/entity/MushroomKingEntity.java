@@ -1,5 +1,7 @@
 package com.chigusa.jsnboss.entity;
 
+import net.minecraft.world.entity.Entity;
+import net.minecraft.server.level.ServerPlayer;
 import com.chigusa.jsnboss.registry.ModEntities;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
@@ -40,6 +42,8 @@ import java.util.UUID;
  * キノコの王様（HP 1000・いちばん倒しやすいボス）。のんびり歩く大きなキノコ。
  * 胞子（鈍化）・子分を呼ぶ・ぴょんと跳んでつぶす・くるくる回転で戦う。動きはゆっくりで、どの技も予告が長め。
  * 第2形態（HP半分）：かさが赤紫になって胞子が光り、子分が3匹に、「胞子の大爆発」を使う。
+ * ギミック 眠りの胞子：その場で眠りの胞子をまきちらす（だんだん広がる）。胞子の中に2秒いると眠ってしまう。
+ *   だれも眠らなければ、王様が自分の胞子を吸いこんで眠ってしまう。
  */
 public class MushroomKingEntity extends AbstractBoss {
     private static final String A = "animation.mushroom_king.";
@@ -109,9 +113,71 @@ public class MushroomKingEntity extends AbstractBoss {
     protected boolean isInvulnerableNow() { return attack == Attack.PHASE_CHANGE; }
 
     // ============================================================ AI
+
+    // ============================================================ ギミック：眠りの胞子
+    private int sleepTimer, sleepCd = 200;
+    private boolean anyoneSlept;
+    private final java.util.Map<UUID, Integer> drowsy = new java.util.HashMap<>();
+    private static final int SLEEP_TIME = 160, SLEEP_AT = 40;
+    private static final org.joml.Vector3f SPORE = new org.joml.Vector3f(0.95F, 0.7F, 0.95F);
+
+    private boolean tickGimmick(ServerLevel sl) {
+        if (attack == Attack.PHASE_CHANGE) return false;
+        if (sleepTimer > 0) {
+            sleepTimer--;
+            getNavigation().stop();
+            int t = SLEEP_TIME - sleepTimer;
+            double r = 3.0 + 5.0 * t / SLEEP_TIME;
+            if (tickCount % 2 == 0) {
+                for (int i = 0; i < 12; i++) {
+                    double a = random.nextDouble() * Math.PI * 2, rr = Math.sqrt(random.nextDouble()) * r;
+                    sl.sendParticles(i % 3 == 0 ? ParticleTypes.SPORE_BLOSSOM_AIR : new DustParticleOptions(SPORE, 1.5F),
+                            getX() + Math.cos(a) * rr, getY() + 0.3 + random.nextDouble() * 1.5, getZ() + Math.sin(a) * rr, 1, 0, 0, 0, 0);
+                }
+                Gimmicks.ring(sl, position().add(0, 0.2, 0), r, new DustParticleOptions(SPORE, 1.0F), 24);
+            }
+            for (ServerPlayer p : Gimmicks.fighters(this, 30)) {
+                int n = drowsy.getOrDefault(p.getUUID(), 0);
+                if (n < 0) { drowsy.put(p.getUUID(), n + 1); continue; }           // 眠っている
+                if (Gimmicks.inside(p, position(), r)) n++; else n = Math.max(0, n - 1);
+                drowsy.put(p.getUUID(), n);
+                if (n == 15) p.displayClientMessage(net.minecraft.network.chat.Component.literal("§dねむくなってきた… 胞子から出て！"), true);
+                if (n >= SLEEP_AT) {
+                    anyoneSlept = true;
+                    drowsy.put(p.getUUID(), -60);
+                    p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 60, 9, false, false));
+                    p.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 60, 0, false, false));
+                    heal(40.0F);
+                    p.displayClientMessage(net.minecraft.network.chat.Component.literal("§dぐう… 眠ってしまった"), true);
+                }
+            }
+            if (sleepTimer == 0) {
+                sleepCd = 800;
+                if (!anyoneSlept && !Gimmicks.fighters(this, 30).isEmpty()) {
+                    stagger(140);
+                    Gimmicks.title(this, "§aだれも眠らなかった！", "§f王様が自分の胞子で眠った。今がチャンス");
+                }
+            }
+            return sleepTimer > 0;                                  // 胞子をまいている間は動かない
+        } else if (attack == Attack.NONE && getHealth() <= getMaxHealth() * 0.9F && --sleepCd <= 0) {
+            sleepTimer = SLEEP_TIME;
+            anyoneSlept = false;
+            drowsy.clear();
+            playSound(SoundEvents.SNIFFER_SCENTING, 2.0F, 0.6F);
+            Gimmicks.title(this, "§d眠りの胞子", "§f胞子が広がる！ 胞子の外へ逃げろ！");
+        }
+        return false;
+    }
+
+    @Override
+    protected void onStagger() {
+        attack = Attack.NONE;
+    }
+
     @Override
     protected void bossAiStep() {
         LivingEntity target = this.getTarget();
+        if (level() instanceof ServerLevel gsl && tickGimmick(gsl)) return;
         if (attack != Attack.NONE) {
             tickAttack(target);
             return;

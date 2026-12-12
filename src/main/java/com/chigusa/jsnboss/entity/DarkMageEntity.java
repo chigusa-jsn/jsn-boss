@@ -1,5 +1,8 @@
 package com.chigusa.jsnboss.entity;
 
+import net.minecraft.world.entity.Entity;
+import java.util.UUID;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
@@ -37,6 +40,8 @@ import java.util.Map;
  * 闇の魔導士。素早く動き回り、追尾弾・背後への瞬間移動・命を吸う鎖で追い詰めてくる。
  * 第2形態「深淵」（HP600以下）：宙に浮かび、闇の光線をなぎ払う。
  * 大技「深淵の詠唱」は、6秒の溜めの間に120ダメージ与えれば止められる（止めると3秒ふらつく）。
+ * ギミック 詠唱止め：禁呪の詠唱をはじめ、まわりに封印の陣が3つ出る（詠唱中はダメージを8割防ぐ）。
+ *   陣の中に2秒立つと封印。13秒以内に3つとも封印すると詠唱が止まって動けなくなる。間に合わないと闇が爆発する。
  */
 public class DarkMageEntity extends AbstractBoss {
     private static final String A = "animation.dark_mage.";
@@ -118,9 +123,75 @@ public class DarkMageEntity extends AbstractBoss {
     }
 
     // ============================================================ AI
+
+    // ============================================================ ギミック：詠唱止め
+    private final List<Vec3> seals = new ArrayList<>();
+    private final int[] sealFill = new int[3];
+    private int chantTimer, chantCd = 300;
+    private static final int CHANT_TIME = 260, SEAL_FILL = 40;
+    private static final org.joml.Vector3f SEAL_DARK = new org.joml.Vector3f(0.5F, 0.2F, 0.8F);
+    private static final org.joml.Vector3f SEAL_GOLD = new org.joml.Vector3f(1.0F, 0.85F, 0.3F);
+
+    private boolean tickGimmick(ServerLevel sl) {
+        if (attack == Attack.PHASE_CHANGE) return false;
+        if (chantTimer > 0) {
+            chantTimer--;
+            getNavigation().stop();
+            setDeltaMovement(0, isPhase2() ? 0 : getDeltaMovement().y, 0);
+            int done = 0;
+            for (int i = 0; i < seals.size(); i++) {
+                Vec3 c = seals.get(i);
+                if (sealFill[i] < SEAL_FILL) {
+                    for (ServerPlayer p : Gimmicks.fighters(this, 40)) if (Gimmicks.inside(p, c, 2.0)) { sealFill[i]++; break; }
+                    if (sealFill[i] >= SEAL_FILL) playSound(SoundEvents.ENCHANTMENT_TABLE_USE, 2.0F, 0.8F);
+                }
+                boolean ok = sealFill[i] >= SEAL_FILL;
+                if (ok) done++;
+                if (tickCount % 3 == 0) Gimmicks.ring(sl, c.add(0, 0.1, 0), 2.0, new DustParticleOptions(ok ? SEAL_GOLD : SEAL_DARK, 1.4F), 20);
+            }
+            if (tickCount % 2 == 0) sl.sendParticles(ParticleTypes.PORTAL, getX(), getY() + 1.5, getZ(), 8, 0.6, 1.0, 0.6, 0.5);
+            if (chantTimer % 20 == 0) Gimmicks.bar(this, 48, "§5禁呪の詠唱  封印 " + done + " / 3   あと" + chantTimer / 20 + "秒");
+            if (done >= 3) {
+                chantTimer = 0;
+                chantCd = 900;
+                seals.clear();
+                stagger(120);
+                playSound(SoundEvents.SHIELD_BREAK, 2.0F, 0.6F);
+                Gimmicks.title(this, "§a詠唱を止めた！", "§f魔導士がよろけている。今がチャンス");
+            } else if (chantTimer == 0) {
+                chantCd = 900;
+                seals.clear();
+                playSound(SoundEvents.WITHER_SPAWN, 1.0F, 1.5F);
+                sl.sendParticles(ParticleTypes.SQUID_INK, getX(), getY() + 1, getZ(), 200, 6, 1.5, 6, 0.2);
+                for (ServerPlayer p : Gimmicks.fighters(this, 24))
+                    if (damage(p, dmg(16, 20), 0.5)) p.addEffect(new MobEffectInstance(MobEffects.WITHER, 60, 1));
+                Gimmicks.title(this, "§c禁呪が放たれた…", "");
+            }
+            return chantTimer > 0;                                  // 詠唱中はほかに何もしない
+        } else if (attack == Attack.NONE && getHealth() <= getMaxHealth() * 0.9F && --chantCd <= 0) {
+            seals.clear();
+            java.util.Arrays.fill(sealFill, 0);
+            double a0 = random.nextDouble() * Math.PI * 2;
+            for (int i = 0; i < 3; i++) {
+                double a = a0 + i * Math.PI * 2 / 3, x = getX() + Math.cos(a) * 7, z = getZ() + Math.sin(a) * 7;
+                seals.add(new Vec3(x, groundY(x, getY() + 2, z), z));
+            }
+            chantTimer = CHANT_TIME;
+            playSound(SoundEvents.EVOKER_PREPARE_SUMMON, 2.0F, 0.5F);
+            Gimmicks.title(this, "§5禁呪の詠唱", "§f封印の陣に立って、3つとも封印しろ！");
+        }
+        return false;
+    }
+
+    @Override
+    protected void onStagger() {
+        attack = Attack.NONE;
+    }
+
     @Override
     protected void bossAiStep() {
         LivingEntity target = this.getTarget();
+        if (level() instanceof ServerLevel gsl && tickGimmick(gsl)) return;
         if (attack != Attack.NONE) {
             if (isPhase2()) hover(null, 0.0);
             tickAttack(target);
@@ -430,7 +501,8 @@ public class DarkMageEntity extends AbstractBoss {
     // ============================================================ damage
     @Override
     public boolean hurt(DamageSource source, float amount) {
-        if (attack == Attack.STAGGER) amount *= 1.5F;           // ふらつき中は大チャンス
+        if (attack == Attack.STAGGER) amount *= 1.5F;
+        if (chantTimer > 0) amount *= 0.2F;                     // 禁呪の詠唱中は闇の守り           // ふらつき中は大チャンス
         boolean hurt = super.hurt(source, amount);
         if (hurt && attack == Attack.ABYSS) {
             abyssDamage += amount;

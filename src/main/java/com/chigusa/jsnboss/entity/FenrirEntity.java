@@ -1,5 +1,8 @@
 package com.chigusa.jsnboss.entity;
 
+import net.minecraft.world.entity.Entity;
+import net.minecraft.core.particles.DustParticleOptions;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
@@ -39,8 +42,10 @@ import java.util.UUID;
  * 噛みつき・飛びかかり・爪の連撃・氷の息・鎖の鞭・遠吠え（狼の群れ）。
  * 第2形態（HP1000以下）「ラグナロク」：銀の毛が金色に、目とルーンが赤に変わる。
  * ときどき周りが暗闇に包まれ、月喰い（3回の突進）を使う。
+ * ギミック グレイプニル：まわりにルーン石が3つ立つ。石のそばに立ち続けると石が光り、
+ *   20秒以内に3つとも光らせると金の鎖でしばられて動けなくなる。間に合わないと鎖をちぎって吹雪を起こす。
  */
-public class FenrirEntity extends AbstractBoss {
+public class FenrirEntity extends AbstractBoss implements com.chigusa.jsnboss.dungeon.GimmickPart.Host {
     /** 遠吠えで呼んだ狼につけるタグ。フェンリルの攻撃は当たらない */
     public static final String PACK_TAG = "jsnboss_wolf_pack";
     private static final int MAX_WOLVES = 6;
@@ -118,9 +123,86 @@ public class FenrirEntity extends AbstractBoss {
     }
 
     // ============================================================ AI
+
+    // ============================================================ ギミック：グレイプニル
+    private final List<UUID> runes = new ArrayList<>();
+    private int gleipnirTimer, gleipnirCd = 200;
+    private static final int GLEIPNIR_TIME = 400, RUNE_FILL = 40;
+    private static final org.joml.Vector3f GOLD = new org.joml.Vector3f(1.0F, 0.85F, 0.3F);
+
+    @Override
+    public boolean partHit(com.chigusa.jsnboss.dungeon.GimmickPart part, DamageSource source) { return true; }
+
+    private boolean tickGimmick(ServerLevel sl) {
+        if (attack == Attack.PHASE_CHANGE) return false;
+        if (gleipnirTimer > 0) {
+            gleipnirTimer--;
+            List<Entity> stones = Gimmicks.alive(sl, runes);
+            int lit = 0;
+            for (Entity e : stones) {
+                com.chigusa.jsnboss.dungeon.GimmickPart r = (com.chigusa.jsnboss.dungeon.GimmickPart) e;
+                if (r.tag < RUNE_FILL) {
+                    for (ServerPlayer p : Gimmicks.fighters(r, 2.6)) { r.tag++; break; }
+                    if (tickCount % 4 == 0) Gimmicks.ring(sl, r.position().add(0, 0.1, 0), 2.2,
+                            new DustParticleOptions(GOLD, 0.6F + r.tag / (float) RUNE_FILL), 4 + r.tag / 3);
+                    if (r.tag >= RUNE_FILL) {
+                        playSound(SoundEvents.CHAIN_PLACE, 2.0F, 0.7F);
+                        sl.sendParticles(ParticleTypes.END_ROD, r.getX(), r.getY() + 1.5, r.getZ(), 20, 0.4, 0.8, 0.4, 0.05);
+                    }
+                }
+                if (r.tag >= RUNE_FILL) {
+                    lit++;
+                    if (tickCount % 4 == 0) Gimmicks.line(sl, r.position().add(0, 1.4, 0), position().add(0, 1.4, 0), new DustParticleOptions(GOLD, 1.2F), 0.8);
+                }
+            }
+            if (gleipnirTimer % 20 == 0) Gimmicks.bar(this, 48, "§6グレイプニル  光った石 " + lit + " / 3   あと" + gleipnirTimer / 20 + "秒");
+            if (lit >= 3 && !stones.isEmpty()) {
+                endGleipnir(sl);
+                stagger(140);
+                playSound(SoundEvents.ANVIL_LAND, 2.0F, 0.6F);
+                Gimmicks.title(this, "§6グレイプニル！", "§f金の鎖がフェンリルをしばった。今がチャンス");
+            } else if (gleipnirTimer == 0) {
+                endGleipnir(sl);
+                playSound(SoundEvents.WOLF_HOWL, 3.0F, 0.5F);
+                sl.sendParticles(ParticleTypes.SNOWFLAKE, getX(), getY() + 1, getZ(), 200, 5, 1, 5, 0.2);
+                for (ServerPlayer p : Gimmicks.fighters(this, 9)) {
+                    if (damage(p, dmg(12, 15), 1.2)) p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 80, 2));
+                }
+                Gimmicks.title(this, "§c鎖をちぎった！", "§f吹雪が吹き荒れる");
+            }
+        } else if (attack == Attack.NONE && getHealth() <= getMaxHealth() * 0.9F && --gleipnirCd <= 0) {
+            double a0 = random.nextDouble() * Math.PI * 2;
+            for (int i = 0; i < 3; i++) {
+                double a = a0 + i * Math.PI * 2 / 3;
+                var r = Gimmicks.part(this, com.chigusa.jsnboss.registry.ModDungeon.RUNE_STONE.get(), getX() + Math.cos(a) * 10, getY(), getZ() + Math.sin(a) * 10, 0);
+                if (r != null) runes.add(r.getUUID());
+            }
+            gleipnirTimer = GLEIPNIR_TIME;
+            playSound(SoundEvents.CHAIN_BREAK, 2.0F, 0.5F);
+            Gimmicks.title(this, "§6グレイプニル", "§fルーン石のそばに立って、3つとも光らせろ！");
+        }
+        return false;
+    }
+
+    private void endGleipnir(ServerLevel sl) {
+        for (Entity e : Gimmicks.alive(sl, runes)) {
+            sl.sendParticles(ParticleTypes.CLOUD, e.getX(), e.getY() + 1, e.getZ(), 10, 0.4, 0.8, 0.4, 0.02);
+            e.discard();
+        }
+        runes.clear();
+        gleipnirTimer = 0;
+        gleipnirCd = 900;
+    }
+
+    @Override
+    protected void onStagger() {
+        attack = Attack.NONE;
+    }
+
     @Override
     protected void bossAiStep() {
         LivingEntity target = this.getTarget();
+        if (level() instanceof ServerLevel gsl && tickGimmick(gsl)) return;
         // 第2形態：10秒ごとに周りが暗闇に包まれる
         if (isPhase2() && this.tickCount % 200 == 0) darkness(60);
 

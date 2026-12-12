@@ -1,5 +1,7 @@
 package com.chigusa.jsnboss.entity;
 
+import net.minecraft.world.entity.Entity;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
@@ -41,8 +43,10 @@ import java.util.UUID;
  * マザークリーパー。苔とツタに覆われた大きなクリーパーで、爆発で戦う。爆発は地形を壊さない。
  * 自爆（本人は死なない）・子クリーパー召喚・地雷まき・TNT投げ・体当たり。
  * 第2形態（HP800以下）「臨界」：白く光るひびが走る。自爆が2連続になり、連鎖爆発が増える。
+ * ギミック 卵：まわりにクリーパーの卵を4つ産む。12秒以内に全部割ると母が泣き崩れて動けなくなる。
+ *   割れなかった卵は爆発し、母の体力が少し戻る。
  */
-public class CreeperMotherEntity extends AbstractBoss {
+public class CreeperMotherEntity extends AbstractBoss implements com.chigusa.jsnboss.dungeon.GimmickPart.Host {
     /** 呼び出した子クリーパーにつけるタグ。この子たちの爆発はブロックを壊さず、ボスにも当たらない（BossEvents） */
     public static final String KID_TAG = "jsnboss_creeper_kid";
     private static final int MAX_KIDS = 6;
@@ -120,9 +124,69 @@ public class CreeperMotherEntity extends AbstractBoss {
     }
 
     // ============================================================ AI
+
+    // ============================================================ ギミック：卵
+    private final List<UUID> eggs = new ArrayList<>();
+    private int eggTimer, eggCd = 200;
+    private static final int EGG_TIME = 240;
+
+    @Override
+    public void partBroken(com.chigusa.jsnboss.dungeon.GimmickPart part, DamageSource source) {
+        eggs.remove(part.getUUID());
+        playSound(SoundEvents.TURTLE_EGG_BREAK, 2.0F, 0.7F);
+        if (eggs.isEmpty() && eggTimer > 0) {
+            eggTimer = 0;
+            eggCd = 900;
+            stagger(120);
+            playSound(SoundEvents.CREEPER_HURT, 3.0F, 0.4F);
+            Gimmicks.title(this, "§a卵をぜんぶ割った！", "§f母が泣き崩れた。今がチャンス");
+        }
+    }
+
+    private boolean tickGimmick(ServerLevel sl) {
+        if (attack == Attack.PHASE_CHANGE) return false;
+        if (eggTimer > 0) {
+            eggTimer--;
+            List<Entity> alive = Gimmicks.alive(sl, eggs);
+            int every = eggTimer < 60 ? 4 : 12;
+            if (eggTimer % every == 0) for (Entity e : alive) {
+                sl.sendParticles(ParticleTypes.SMOKE, e.getX(), e.getY() + 1, e.getZ(), 3, 0.2, 0.2, 0.2, 0.01);
+                if (eggTimer < 60) e.playSound(SoundEvents.CREEPER_PRIMED, 0.6F, 1.6F);
+            }
+            if (eggTimer % 20 == 0) Gimmicks.bar(this, 48, "§a卵 のこり " + alive.size() + "   あと" + eggTimer / 20 + "秒");
+            if (eggTimer == 0) {
+                for (Entity e : alive) {
+                    Blasts.blast(level(), this, e.position().add(0, 0.5, 0), 3.5, dmg(12, 15));
+                    heal(60.0F);
+                    e.discard();
+                }
+                eggs.clear();
+                eggCd = 900;
+            }
+        } else if (attack == Attack.NONE && getHealth() <= getMaxHealth() * 0.9F && --eggCd <= 0) {
+            Vec3 c = Gimmicks.center(this, 32);
+            double a0 = random.nextDouble() * Math.PI * 2;
+            for (int i = 0; i < 4; i++) {
+                double a = a0 + i * Math.PI / 2, r = 5 + random.nextDouble() * 4;
+                var e = Gimmicks.part(this, com.chigusa.jsnboss.registry.ModDungeon.CREEPER_EGG.get(), c.x + Math.cos(a) * r, c.y, c.z + Math.sin(a) * r, 0);
+                if (e != null) eggs.add(e.getUUID());
+            }
+            eggTimer = EGG_TIME;
+            playSound(SoundEvents.SLIME_SQUISH, 3.0F, 0.5F);
+            Gimmicks.title(this, "§aクリーパーの卵", "§f爆発する前に、4つとも割れ！");
+        }
+        return false;
+    }
+
+    @Override
+    protected void onStagger() {
+        attack = Attack.NONE;
+    }
+
     @Override
     protected void bossAiStep() {
         LivingEntity target = this.getTarget();
+        if (level() instanceof ServerLevel gsl && tickGimmick(gsl)) return;
         if (attack != Attack.NONE) {
             tickAttack(target);
             return;

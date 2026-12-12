@@ -1,5 +1,6 @@
 package com.chigusa.jsnboss.entity;
 
+import net.minecraft.server.level.ServerPlayer;
 import com.chigusa.jsnboss.registry.ModEntities;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.DustParticleOptions;
@@ -43,6 +44,8 @@ import java.util.UUID;
  * 氷の魔女。距離をとって魔法で戦い、近づかれるとテレポートで逃げる。
  * 第2形態「吹雪」：周りが吹雪で見えにくくなり、分身・雹・絶対零度を使う。
  * 同じクラスで分身（ICE_WITCH_CLONE）も動く。分身は1発で砕け、弱い氷の槍しか撃たない。
+ * ギミック 凍結：凍てつく霧が10秒たちこめる。立ち止まると足から凍りつき、1.5秒止まると氷づけになる。
+ *   だれも凍らずに動き続けられたら、魔女の魔法がはね返って魔女が凍りつく。
  */
 public class IceWitchEntity extends AbstractBoss {
     private static final String A = "animation.ice_witch.";
@@ -130,9 +133,71 @@ public class IceWitchEntity extends AbstractBoss {
     }
 
     // ============================================================ AI
+
+    // ============================================================ ギミック：凍結
+    private int frostTimer, frostCd = 200;
+    private boolean anyoneFroze;
+    private final java.util.Map<UUID, Vec3> frostLast = new java.util.HashMap<>();
+    private final java.util.Map<UUID, Integer> frostStill = new java.util.HashMap<>();
+    private static final int FROST_TIME = 200, FREEZE_AT = 30;
+
+    private boolean tickGimmick(ServerLevel sl) {
+        if (isClone() || attack == Attack.PHASE_CHANGE) return false;
+        if (frostTimer > 0) {
+            frostTimer--;
+            for (ServerPlayer p : Gimmicks.fighters(this, 40)) {
+                if (tickCount % 3 == 0) sl.sendParticles(ParticleTypes.SNOWFLAKE, p.getX(), p.getY() + 0.2, p.getZ(), 4, 1.5, 0.1, 1.5, 0.01);
+                Vec3 last = frostLast.get(p.getUUID());
+                boolean still = last != null && last.distanceToSqr(p.position()) < 0.05 * 0.05;
+                frostLast.put(p.getUUID(), p.position());
+                int n = still ? frostStill.getOrDefault(p.getUUID(), 0) + 1 : Math.max(0, frostStill.getOrDefault(p.getUUID(), 0) - 2);
+                frostStill.put(p.getUUID(), n);
+                if (n > 0) p.setTicksFrozen(Math.max(p.getTicksFrozen(), Math.min(p.getTicksRequiredToFreeze(), n * 5)));
+                if (n == 10) p.displayClientMessage(net.minecraft.network.chat.Component.literal("§b足が凍りはじめた！ 動いて！"), true);
+                if (n >= FREEZE_AT) {
+                    anyoneFroze = true;
+                    frostStill.put(p.getUUID(), -40);
+                    p.setTicksFrozen(p.getTicksRequiredToFreeze() + 60);
+                    p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 60, 6, false, false));
+                    damage(p, dmg(10, 12), 0);
+                    sl.sendParticles(new net.minecraft.core.particles.BlockParticleOption(ParticleTypes.BLOCK, net.minecraft.world.level.block.Blocks.ICE.defaultBlockState()),
+                            p.getX(), p.getY() + 1, p.getZ(), 40, 0.4, 0.8, 0.4, 0.1);
+                    playSound(SoundEvents.GLASS_BREAK, 1.5F, 0.6F);
+                    p.displayClientMessage(net.minecraft.network.chat.Component.literal("§b氷づけになった！"), true);
+                }
+            }
+            if (frostTimer % 20 == 0) Gimmicks.bar(this, 48, "§b凍結の霧  止まるな！ あと" + frostTimer / 20 + "秒");
+            if (frostTimer == 0) {
+                frostCd = 900;
+                if (!anyoneFroze && !Gimmicks.fighters(this, 40).isEmpty()) {
+                    stagger(120);
+                    sl.sendParticles(new net.minecraft.core.particles.BlockParticleOption(ParticleTypes.BLOCK, net.minecraft.world.level.block.Blocks.ICE.defaultBlockState()),
+                            getX(), getY() + 1, getZ(), 60, 0.5, 1.0, 0.5, 0.1);
+                    Gimmicks.title(this, "§a魔法がはね返った！", "§f魔女が凍りついた。今がチャンス");
+                } else {
+                    heal(80.0F);
+                }
+            }
+        } else if (attack == Attack.NONE && getHealth() <= getMaxHealth() * 0.9F && --frostCd <= 0) {
+            frostTimer = FROST_TIME;
+            anyoneFroze = false;
+            frostLast.clear();
+            frostStill.clear();
+            playSound(SoundEvents.POWDER_SNOW_STEP, 3.0F, 0.5F);
+            Gimmicks.title(this, "§b凍結の霧", "§f10秒間、止まらずに動き続けろ！");
+        }
+        return false;
+    }
+
+    @Override
+    protected void onStagger() {
+        attack = Attack.NONE;
+    }
+
     @Override
     protected void bossAiStep() {
         LivingEntity target = this.getTarget();
+        if (level() instanceof ServerLevel gsl && tickGimmick(gsl)) return;
         if (isClone() && cloneExpired()) {
             shatter();
             this.discard();

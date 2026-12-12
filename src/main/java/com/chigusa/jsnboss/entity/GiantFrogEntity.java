@@ -1,5 +1,7 @@
 package com.chigusa.jsnboss.entity;
 
+import net.minecraft.world.entity.Entity;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
@@ -40,6 +42,8 @@ import java.util.UUID;
  * 舌で引き寄せる・毒の玉を吐いて毒の沼を作る・跳びつぶし・鳴き声の衝撃波で戦う。
  * 第2形態（HP半分）：毒が体じゅうに回って目が赤くなり、三連跳びと「毒の雨」を使う。
  * 毒の沼は見た目と効果だけで、ブロックは置かない・壊さない。自分は毒が効かない。
+ * ギミック 丸呑み：だれか1人を丸呑みにする。8秒以内にみんなで（呑まれた人も中から）120ダメージ
+ *   与えると吐き出して目を回す。間に合わないと強い毒といっしょに吐き出される。
  */
 public class GiantFrogEntity extends AbstractBoss {
     private static final String A = "animation.giant_frog.";
@@ -121,9 +125,84 @@ public class GiantFrogEntity extends AbstractBoss {
     protected boolean isInvulnerableNow() { return attack == Attack.PHASE_CHANGE; }
 
     // ============================================================ AI
+
+    // ============================================================ ギミック：丸呑み
+    private UUID swallowed;
+    private int swallowTimer, swallowCd = 240;
+    private float swallowDamage;
+    private static final int SWALLOW_TIME = 160;
+    private static final float SWALLOW_BREAK = 120.0F;
+
+    @Override
+    public boolean hurt(DamageSource source, float amount) {
+        boolean r = super.hurt(source, amount);
+        if (r && swallowTimer > 0) swallowDamage += amount;
+        return r;
+    }
+
+    private boolean tickGimmick(ServerLevel sl) {
+        if (attack == Attack.PHASE_CHANGE) return false;
+        if (swallowTimer > 0) {
+            swallowTimer--;
+            Entity e = swallowed != null ? sl.getEntity(swallowed) : null;
+            if (!(e instanceof ServerPlayer p) || !p.isAlive()) { swallowTimer = 0; swallowed = null; return false; }
+            p.teleportTo(getX(), getY() + 0.6, getZ());
+            p.setDeltaMovement(Vec3.ZERO);
+            p.fallDistance = 0;
+            p.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 30, 0, false, false));
+            if (swallowTimer % 20 == 0) {
+                p.hurt(damageSources().magic(), 2.0F);
+                Gimmicks.bar(this, 48, "§2丸呑み！ カエルを叩いて吐き出させろ  " + (int) Math.min(SWALLOW_BREAK, swallowDamage) + " / " + (int) SWALLOW_BREAK + "  あと" + swallowTimer / 20 + "秒");
+            }
+            if (tickCount % 4 == 0) sl.sendParticles(ParticleTypes.ITEM_SLIME, getX(), getY() + 1.5, getZ(), 4, 0.8, 0.5, 0.8, 0.05);
+            if (swallowDamage >= SWALLOW_BREAK) {
+                spitOut(p, false);
+                stagger(120);
+                Gimmicks.title(this, "§a吐き出させた！", "§f大ガエルが目を回している。今がチャンス");
+            } else if (swallowTimer == 0) {
+                spitOut(p, true);
+            }
+        } else if (attack == Attack.NONE && getHealth() <= getMaxHealth() * 0.9F && --swallowCd <= 0) {
+            List<ServerPlayer> fs = Gimmicks.fighters(this, 16);
+            if (fs.isEmpty()) return false;
+            ServerPlayer p = fs.get(random.nextInt(fs.size()));
+            Gimmicks.line(sl, position().add(0, 1.2, 0), p.position().add(0, 1, 0), new DustParticleOptions(new org.joml.Vector3f(1.0F, 0.45F, 0.6F), 1.5F), 0.4);
+            playSound(SoundEvents.FROG_EAT, 3.0F, 0.5F);
+            swallowed = p.getUUID();
+            swallowTimer = SWALLOW_TIME;
+            swallowDamage = 0;
+            swallowCd = 800;
+            Gimmicks.title(p, "§2丸呑みにされた！", "§f中からカエルを叩け！");
+            for (ServerPlayer o : fs) if (o != p) Gimmicks.title(o, "§2" + p.getName().getString() + " が丸呑みにされた！", "§fカエルを叩いて吐き出させろ！");
+        }
+        return false;
+    }
+
+    private void spitOut(ServerPlayer p, boolean failed) {
+        swallowTimer = 0;
+        swallowed = null;
+        Vec3 f = forward();
+        p.teleportTo(getX() + f.x * 2.5, getY() + 1.0, getZ() + f.z * 2.5);
+        p.setDeltaMovement(f.x * 1.2, 0.5, f.z * 1.2);
+        p.hurtMarked = true;
+        playSound(SoundEvents.FROG_TONGUE, 3.0F, 0.5F);
+        if (failed) {
+            damage(p, dmg(14, 16), 0);
+            p.addEffect(new MobEffectInstance(MobEffects.POISON, 100, 1));
+            heal(80.0F);
+            Gimmicks.title(p, "§c吐き出された…", "§f強い毒にやられた");
+        }
+    }
+
+    @Override
+    protected void onStagger() {
+        attack = Attack.NONE;
+    }
+
     @Override
     protected void bossAiStep() {
         LivingEntity target = this.getTarget();
+        if (level() instanceof ServerLevel gsl && tickGimmick(gsl)) return;
         tickGlobs();
         if (attack != Attack.NONE) {
             tickAttack(target);

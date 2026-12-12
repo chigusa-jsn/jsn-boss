@@ -694,5 +694,19 @@
   "entity.jsnboss.night_egg": "Night Egg",
   "item.jsnboss.night_egg_spawn_egg": "Night Egg Spawn Egg",
   "entity.jsnboss.shadow_blade": "Shadow Blade",
-  "item.jsnboss.shadow_blade_spawn_egg": "Shadow Blade Spawn Egg"
+  "item.jsnboss.shadow_blade_spawn_egg": "Shadow Blade Spawn Egg",
+  "entity.jsnboss.rune_stone": "Rune Stone",
+  "item.jsnboss.rune_stone_spawn_egg": "Rune Stone Spawn Egg",
+  "entity.jsnboss.king_crown": "King's Crown",
+  "item.jsnboss.king_crown_spawn_egg": "King's Crown Spawn Egg",
+  "entity.jsnboss.stone_lantern": "Foxfire Lantern",
+  "item.jsnboss.stone_lantern_spawn_egg": "Foxfire Lantern Spawn Egg",
+  "entity.jsnboss.water_seal": "Water Seal",
+  "item.jsnboss.water_seal_spawn_egg": "Water Seal Spawn Egg",
+  "entity.jsnboss.creeper_egg": "Creeper Egg",
+  "item.jsnboss.creeper_egg_spawn_egg": "Creeper Egg Spawn Egg",
+  "entity.jsnboss.candelabra": "Candelabra",
+  "item.jsnboss.candelabra_spawn_egg": "Candelabra Spawn Egg",
+  "entity.jsnboss.void_crystal": "Void Crystal",
+  "item.jsnboss.void_crystal_spawn_egg": "Void Crystal Spawn Egg"
 }

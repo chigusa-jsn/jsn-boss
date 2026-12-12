@@ -1,0 +1,115 @@
+{
+ "format_version": "1.12.0",
+ "minecraft:geometry": [
+  {
+   "description": {
+    "identifier": "geometry.creeper_egg",
+    "texture_width": 64,
+    "texture_height": 64,
+    "visible_bounds_width": 6,
+    "visible_bounds_height": 5,
+    "visible_bounds_offset": [
+     0,
+     2,
+     0
+    ]
+   },
+   "bones": [
+    {
+     "name": "root",
+     "pivot": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "name": "egg",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "parent": "root",
+     "cubes": [
+      {
+       "origin": [
+        -4,
+        0,
+        -4
+       ],
+       "size": [
+        8,
+        2,
+        8
+       ],
+       "uv": [
+        0,
+        33
+       ]
+      },
+      {
+       "origin": [
+        -5,
+        2,
+        -5
+       ],
+       "size": [
+        10,
+        8,
+        10
+       ],
+       "uv": [
+        0,
+        0
+       ]
+      },
+      {
+       "origin": [
+        -3,
+        10,
+        -3
+       ],
+       "size": [
+        6,
+        3,
+        6
+       ],
+       "uv": [
+        33,
+        33
+       ]
+      }
+     ]
+    },
+    {
+     "name": "vine",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "parent": "root",
+     "cubes": [
+      {
+       "origin": [
+        -6,
+        0,
+        -6
+       ],
+       "size": [
+        12,
+        1,
+        12
+       ],
+       "uv": [
+        0,
+        19
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

@@ -694,5 +694,19 @@
   "entity.jsnboss.night_egg": "夜鳥の卵",
   "item.jsnboss.night_egg_spawn_egg": "夜鳥の卵のスポーンエッグ",
   "entity.jsnboss.shadow_blade": "影の刃",
-  "item.jsnboss.shadow_blade_spawn_egg": "影の刃のスポーンエッグ"
+  "item.jsnboss.shadow_blade_spawn_egg": "影の刃のスポーンエッグ",
+  "entity.jsnboss.rune_stone": "ルーン石",
+  "item.jsnboss.rune_stone_spawn_egg": "ルーン石のスポーンエッグ",
+  "entity.jsnboss.king_crown": "王の冠",
+  "item.jsnboss.king_crown_spawn_egg": "王の冠のスポーンエッグ",
+  "entity.jsnboss.stone_lantern": "狐火の灯籠",
+  "item.jsnboss.stone_lantern_spawn_egg": "狐火の灯籠のスポーンエッグ",
+  "entity.jsnboss.water_seal": "水封じの貝",
+  "item.jsnboss.water_seal_spawn_egg": "水封じの貝のスポーンエッグ",
+  "entity.jsnboss.creeper_egg": "クリーパーの卵",
+  "item.jsnboss.creeper_egg_spawn_egg": "クリーパーの卵のスポーンエッグ",
+  "entity.jsnboss.candelabra": "燭台",
+  "item.jsnboss.candelabra_spawn_egg": "燭台のスポーンエッグ",
+  "entity.jsnboss.void_crystal": "虚空の結晶",
+  "item.jsnboss.void_crystal_spawn_egg": "虚空の結晶のスポーンエッグ"
 }

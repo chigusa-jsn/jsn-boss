@@ -51,4 +51,47 @@ public final class Gimmicks {
     }
 
     private Gimmicks() {}
+
+    /** ギミック用の置きものを、地面の上に置く */
+    public static com.chigusa.jsnboss.dungeon.GimmickPart part(AbstractBoss boss, net.minecraft.world.entity.EntityType<com.chigusa.jsnboss.dungeon.GimmickPart> type,
+                                                               double x, double yHint, double z, int tag) {
+        if (!(boss.level() instanceof ServerLevel sl)) return null;
+        var p = type.create(sl);
+        if (p == null) return null;
+        p.moveTo(x, boss.groundY(x, yHint + 3, z), z, sl.random.nextFloat() * 360, 0);
+        p.setOwner(boss);
+        p.tag = tag;
+        sl.addFreshEntity(p);
+        return p;
+    }
+
+    /** 生きているものだけ返す（いなくなったものはリストから消す） */
+    public static List<Entity> alive(ServerLevel sl, List<java.util.UUID> ids) {
+        List<Entity> out = new ArrayList<>();
+        ids.removeIf(u -> { Entity e = sl.getEntity(u); if (e == null || !e.isAlive()) return true; out.add(e); return false; });
+        return out;
+    }
+
+    /** まわりの全員に、画面下の小さな文字 */
+    public static void bar(Entity boss, double r, String text) {
+        for (ServerPlayer p : fighters(boss, r)) p.displayClientMessage(Component.literal(text), true);
+    }
+
+    /** a から b へ、点々の線 */
+    public static void line(ServerLevel sl, Vec3 a, Vec3 b, ParticleOptions p, double step) {
+        int n = Math.max(1, (int) (a.distanceTo(b) / step));
+        for (int i = 0; i <= n; i++) {
+            Vec3 q = a.lerp(b, i / (double) n);
+            sl.sendParticles(p, q.x, q.y, q.z, 1, 0, 0, 0, 0);
+        }
+    }
+
+    /** 戦っている人たちの真ん中（いなければ boss の位置） */
+    public static Vec3 center(Entity boss, double r) {
+        List<ServerPlayer> fs = fighters(boss, r);
+        if (fs.isEmpty()) return boss.position();
+        Vec3 sum = Vec3.ZERO;
+        for (ServerPlayer p : fs) sum = sum.add(p.position());
+        return sum.scale(1.0 / fs.size());
+    }
 }

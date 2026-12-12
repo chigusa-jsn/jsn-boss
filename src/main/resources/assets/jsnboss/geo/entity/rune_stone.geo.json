@@ -1,0 +1,115 @@
+{
+ "format_version": "1.12.0",
+ "minecraft:geometry": [
+  {
+   "description": {
+    "identifier": "geometry.rune_stone",
+    "texture_width": 128,
+    "texture_height": 64,
+    "visible_bounds_width": 6,
+    "visible_bounds_height": 5,
+    "visible_bounds_offset": [
+     0,
+     2,
+     0
+    ]
+   },
+   "bones": [
+    {
+     "name": "root",
+     "pivot": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "name": "stone",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "parent": "root",
+     "cubes": [
+      {
+       "origin": [
+        -6,
+        0,
+        -6
+       ],
+       "size": [
+        12,
+        2,
+        12
+       ],
+       "uv": [
+        29,
+        0
+       ]
+      },
+      {
+       "origin": [
+        -4,
+        2,
+        -3
+       ],
+       "size": [
+        8,
+        22,
+        6
+       ],
+       "uv": [
+        0,
+        0
+       ]
+      },
+      {
+       "origin": [
+        -3,
+        24,
+        -2
+       ],
+       "size": [
+        6,
+        3,
+        4
+       ],
+       "uv": [
+        0,
+        29
+       ]
+      }
+     ]
+    },
+    {
+     "name": "chain",
+     "pivot": [
+      0,
+      12,
+      0
+     ],
+     "parent": "root",
+     "cubes": [
+      {
+       "origin": [
+        -5,
+        10,
+        -4
+       ],
+       "size": [
+        10,
+        2,
+        8
+       ],
+       "uv": [
+        78,
+        0
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}
