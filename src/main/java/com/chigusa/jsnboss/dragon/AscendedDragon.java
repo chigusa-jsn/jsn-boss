@@ -62,6 +62,7 @@ import java.util.UUID;
  * ギミック（第3形態）五つの封印石：島に5色の封印石が現れる。石の上に2.5秒立つと、その色の首の技が止まる。
  *   40秒以内に5つとも封印すると墜落して動けなくなる。間に合わないと五元の咆哮と回復。
  * 動けないあいだは受けるダメージ1.5倍。
+ */
 @EventBusSubscriber(modid = BossConstants.MODID)
 public final class AscendedDragon {
     /** プレス（紫の円）の固定ダメージ：ユグドラシルと同じ格6 */
