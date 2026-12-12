@@ -115,6 +115,48 @@ def spider_drone():
     m.save()
 
 
+@part
+def night_egg():
+    m = Model("night_egg", 128, 64, seed=606)
+    m.bone("root", [0, 0, 0])
+    m.bone("nest", [0, 0, 0], parent="root", cubes=[
+        B([-7, 0, -7], [14, 2, 14], "twig", "nest"), B([-7, 2, -7], [14, 2, 2], "twig", "rimN"), B([-7, 2, 5], [14, 2, 2], "twig", "rimS"),
+        B([-7, 2, -5], [2, 2, 10], "twig", "rimW"), B([5, 2, -5], [2, 2, 10], "twig", "rimE")])
+    m.bone("egg", [0, 2, 0], parent="root", cubes=[
+        B([-4, 2, -4], [8, 9, 8], "shell", "egg"), B([-3, 11, -3], [6, 2, 6], "shell", "top"), B([-3, 1, -3], [6, 1, 6], "shell", "bottom")])
+    pal = {"twig": ("#4a3a2a", "#6a5440", "#241a12"), "shell": ("#2a2e4a", "#4a5070", "#14162a")}
+
+    def det(m, mat, tag, face, rect):
+        fx, fy, fw, fh = rect
+        if mat == "shell" and face != "down":
+            speckle(m, rect, "#9ae0ff", max(1, fw * fh // 10))
+            for k in range(fw):
+                if (k * 7) % 5 == 0: m.put(fx + k, fy + fh // 2, hexc("#c0f0ff"), glow=True)
+        if mat == "twig": speckle(m, rect, "#2a1e14", fw * fh // 4)
+    m.paint(pal, det)
+    m.save()
+
+
+@part
+def shadow_blade():
+    m = Model("shadow_blade", 64, 64, seed=607)
+    m.bone("root", [0, 0, 0])
+    m.bone("blade", [0, 0, 0], parent="root", cubes=[
+        B([-1, 0, -0.5], [2, 16, 1], "blade", "blade"), B([-3, 16, -1], [6, 2, 2], "hilt", "guard"),
+        B([-0.5, 18, -0.5], [1, 5, 1], "hilt", "grip"), B([-1, 23, -1], [2, 2, 2], "gem", "pommel")])
+    m.bone("pool", [0, 0, 0], parent="root", cubes=[B([-6, 0, -6], [12, 0, 12], "pool", "pool")])
+    pal = {"blade": ("#1a1424", "#4a3a5a", "#08060c"), "hilt": ("#2a2a30", "#5a5a64", "#101014"),
+           "gem": ("#ff2a3a", "#ffc0c0", "#901018"), "pool": ("#100818", "#2a1838", "#000000")}
+
+    def det(m, mat, tag, face, rect):
+        fx, fy, fw, fh = rect
+        if mat == "gem": glow_all(m, rect)
+        if mat == "blade" and face in ("north", "south"):
+            for y in range(fh): m.put(fx + fw // 2, fy + y, hexc("#ff3a4a"), glow=True)
+    m.paint(pal, det)
+    m.save()
+
+
 if __name__ == "__main__":
     names = sys.argv[1:]
     for f in ALL:

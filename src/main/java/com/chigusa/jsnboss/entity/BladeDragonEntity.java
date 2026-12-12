@@ -6,6 +6,8 @@ import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
@@ -42,8 +44,11 @@ import java.util.UUID;
 /**
  * 影刃竜。全身に剣を生やした黒い竜。地面を駆け回り、跳びかかり・剣を飛ばす・地面から剣を生やす。
  * 第2形態（HP1000以下）：目と剣が赤く光り、速くなって残像が出る。空からの急降下を使い、剣の攻撃に「裂傷」がつく。
+ * ギミック（1本目）影潜り：影に潜って、影が3つ地面をはい回る。本物（ときどき赤く光る）の上でしゃがむと
+ *   引きずり出せて、竜は目を回す。にせものの上でしゃがむと剣が生える。放っておくと狙った人の足元から飛び出す。
+ * ギミック（2本目）影縫い：影の刃が足元に刺さって動けなくなる。5秒以内に刃を壊さないと、竜が斬りかかってくる。
  */
-public class BladeDragonEntity extends AbstractBoss {
+public class BladeDragonEntity extends AbstractBoss implements com.chigusa.jsnboss.dungeon.GimmickPart.Host {
     private static final String A = "animation.blade_dragon.";
     private static final RawAnimation IDLE = RawAnimation.begin().thenLoop(A + "idle");
     private static final RawAnimation WALK = RawAnimation.begin().thenLoop(A + "walk");
@@ -63,6 +68,8 @@ public class BladeDragonEntity extends AbstractBoss {
         BLADE_PATH(32, 100, "blade_path"),
         AMBUSH(46, 160, "vanish"),
         DIVE(60, 200, "dive"),
+        SHADOW_DIVE(200, 0, "vanish"),
+        STUNNED(80, 0, "stunned"),
         PHASE_CHANGE(60, 0, "roar");
 
         public final int length, cooldown;
@@ -117,7 +124,185 @@ public class BladeDragonEntity extends AbstractBoss {
 
     @Override
     protected boolean isInvulnerableNow() {
-        return attack == Attack.PHASE_CHANGE;
+        return attack == Attack.PHASE_CHANGE || (attack == Attack.SHADOW_DIVE && attackTick >= 10);
+    }
+
+    @Override
+    public boolean hurt(DamageSource source, float amount) {
+        if (attack == Attack.STUNNED) amount *= 1.5F;
+        return super.hurt(source, amount);
+    }
+
+    // ============================================================ ギミック
+    private int diveCd = 240, stitchCd = 200;
+    private final List<Vec3> fakes = new ArrayList<>();
+    private final List<Vec3> fakeGoals = new ArrayList<>();
+    private UUID diveVictim;
+    private int eruptIn;
+    private final Map<UUID, UUID> pinned = new java.util.HashMap<>();   // 影の刃 → 縫いとめられた人
+
+    private void tickGimmicks(ServerLevel sl) {
+        if (attack == Attack.PHASE_CHANGE) return;
+        if (!isPhase2() && attack == Attack.NONE && getHealth() <= getMaxHealth() * 0.92F && --diveCd <= 0) {
+            diveCd = 700;
+            List<ServerPlayer> fs = Gimmicks.fighters(this, 32);
+            if (!fs.isEmpty()) {
+                diveVictim = (getTarget() instanceof ServerPlayer sp ? sp : fs.get(random.nextInt(fs.size()))).getUUID();
+                startAttack(Attack.SHADOW_DIVE);
+                Gimmicks.title(this, "§8影潜り", "§f本物の影（赤く光る）の上でしゃがめ！");
+            }
+        }
+        if (isPhase2() && pinned.isEmpty() && attack == Attack.NONE && --stitchCd <= 0) {
+            stitchCd = 600;
+            List<ServerPlayer> fs = Gimmicks.fighters(this, 32);
+            java.util.Collections.shuffle(fs);
+            int n = Math.min(fs.size(), fs.size() >= 3 ? 2 : 1);
+            for (int i = 0; i < n; i++) {
+                ServerPlayer p = fs.get(i);
+                var b = com.chigusa.jsnboss.registry.ModDungeon.SHADOW_BLADE.get().create(sl);
+                if (b == null) continue;
+                b.moveTo(p.getX(), p.getY(), p.getZ(), random.nextFloat() * 360, 0);
+                b.setOwner(this);
+                b.tag = 100;
+                sl.addFreshEntity(b);
+                pinned.put(b.getUUID(), p.getUUID());
+                sl.sendParticles(ParticleTypes.SQUID_INK, p.getX(), p.getY() + 0.2, p.getZ(), 20, 0.6, 0.1, 0.6, 0.05);
+                Gimmicks.title(p, "§4影縫い", "§f足元の刃を壊せ！ 5秒で斬りかかってくる");
+            }
+            if (n > 0) {
+                swordSound();
+                for (ServerPlayer p : fs.subList(n, fs.size())) Gimmicks.title(p, "§4影縫い", "§f仲間の足元の刃を壊して助けて！");
+            }
+        }
+    }
+
+    @Override
+    public void partTick(com.chigusa.jsnboss.dungeon.GimmickPart part) {
+        if (!(level() instanceof ServerLevel sl)) return;
+        UUID who = pinned.get(part.getUUID());
+        Entity e = who != null ? sl.getEntity(who) : null;
+        if (!(e instanceof ServerPlayer p) || !p.isAlive()) { pinned.remove(part.getUUID()); part.discard(); return; }
+        // 動けない：刃から離れたら戻す
+        p.addEffect(new MobEffectInstance(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN, 5, 6, false, false));
+        if (p.position().subtract(part.position()).horizontalDistanceSqr() > 0.5 * 0.5)
+            p.teleportTo(part.getX(), Math.max(p.getY(), part.getY()), part.getZ());
+        if (part.tag % 4 == 0) sl.sendParticles(new DustParticleOptions(RED, 1.0F), p.getX(), p.getY() + 0.1, p.getZ(), 4, 0.4, 0, 0.4, 0);
+        if (part.tag % 20 == 0 && part.tag > 0)
+            p.displayClientMessage(net.minecraft.network.chat.Component.literal("§4影縫い… あと" + part.tag / 20 + "秒"), true);
+        if (--part.tag <= 0) {                                     // 斬りかかる
+            Vec3 side = p.position().add(p.getLookAngle().multiply(1, 0, 1).normalize().scale(-2.5));
+            smoke(position());
+            teleportTo(side.x, groundY(side.x, p.getY() + 2, side.z), side.z);
+            face(p, 180);
+            triggerAnim("main", Attack.WING_SLASH.name());
+            if (damage(p, dmg(20, 24), 1.5)) p.addEffect(new MobEffectInstance(ModEffects.LACERATION, 100, 0));
+            swordSound();
+            sl.sendParticles(ParticleTypes.SWEEP_ATTACK, p.getX(), p.getY() + 1, p.getZ(), 4, 0.5, 0.3, 0.5, 0);
+            pinned.remove(part.getUUID());
+            part.discard();
+        }
+    }
+
+    @Override
+    public void partBroken(com.chigusa.jsnboss.dungeon.GimmickPart part, DamageSource source) {
+        UUID who = pinned.remove(part.getUUID());
+        playSound(SoundEvents.GLASS_BREAK, 1.5F, 0.6F);
+        if (who != null && level() instanceof ServerLevel sl && sl.getEntity(who) instanceof ServerPlayer p)
+            p.displayClientMessage(net.minecraft.network.chat.Component.literal("§a影縫いがほどけた！"), true);
+    }
+
+    /** 影潜りの1tick */
+    private void tickShadowDive(ServerLevel sl, int t) {
+        if (t == 10) {
+            setInvisible(true);
+            smoke(position());
+            fakes.clear();
+            fakeGoals.clear();
+            for (int i = 0; i < 2; i++) {
+                double a = random.nextDouble() * Math.PI * 2;
+                fakes.add(position().add(Math.cos(a) * 3, 0, Math.sin(a) * 3));
+                fakeGoals.add(null);
+            }
+        }
+        if (t < 10) return;
+        Entity ve = diveVictim != null ? sl.getEntity(diveVictim) : null;
+        LivingEntity victim = ve instanceof LivingEntity le && le.isAlive() ? le : getTarget();
+        List<ServerPlayer> fs = Gimmicks.fighters(this, 40);
+        // ---- 本物：狙った人を追う
+        if (eruptIn <= 0) {
+            if (victim != null && (t % 5 == 0 || getNavigation().isDone())) getNavigation().moveTo(victim, 0.75);
+            if (victim != null && victim.position().subtract(position()).horizontalDistanceSqr() < 1.4 * 1.4) {
+                eruptIn = 20;
+                getNavigation().stop();
+                playSound(SoundEvents.WARDEN_DIG, 2.0F, 1.4F);
+            }
+        }
+        shadowPool(sl, position(), true, t);
+        // ---- にせもの：だれかの方へうろうろ
+        for (int i = 0; i < fakes.size(); i++) {
+            Vec3 f = fakes.get(i), g = fakeGoals.get(i);
+            if ((g == null || f.distanceToSqr(g) < 1) && !fs.isEmpty()) {
+                Vec3 pp = fs.get(random.nextInt(fs.size())).position();
+                g = pp.add((random.nextDouble() - 0.5) * 6, 0, (random.nextDouble() - 0.5) * 6);
+                fakeGoals.set(i, g);
+            }
+            if (g != null) {
+                Vec3 d = g.subtract(f).multiply(1, 0, 1);
+                if (d.lengthSqr() > 1e-3) f = f.add(d.normalize().scale(0.17));
+                f = new Vec3(f.x, groundY(f.x, f.y + 2, f.z), f.z);
+                fakes.set(i, f);
+            }
+            shadowPool(sl, f, false, t);
+        }
+        // ---- しゃがんで踏む
+        for (ServerPlayer p : fs) {
+            if (!p.isShiftKeyDown()) continue;
+            if (p.position().subtract(position()).horizontalDistanceSqr() < 1.6 * 1.6 && Math.abs(p.getY() - getY()) < 2.5) {
+                setInvisible(false);
+                fakes.clear();
+                eruptIn = 0;
+                attack = Attack.NONE;
+                startAttack(Attack.STUNNED);
+                playSound(SoundEvents.ENDER_DRAGON_HURT, 2.0F, 1.2F);
+                sl.sendParticles(ParticleTypes.SQUID_INK, getX(), getY() + 0.5, getZ(), 40, 1.2, 0.4, 1.2, 0.1);
+                Gimmicks.title(this, "§a本物の影をつかまえた！", "§f竜が目を回している。今がチャンス");
+                return;
+            }
+            for (int i = fakes.size() - 1; i >= 0; i--) {
+                Vec3 f = fakes.get(i);
+                if (p.position().subtract(f).horizontalDistanceSqr() < 1.6 * 1.6) {
+                    BladeSpikeEntity.spawn(this, f.x, f.y, f.z, 2, dmg(12, 14));
+                    sl.sendParticles(ParticleTypes.LARGE_SMOKE, f.x, f.y + 0.5, f.z, 15, 0.5, 0.3, 0.5, 0.02);
+                    fakes.remove(i);
+                    fakeGoals.remove(i);
+                    p.displayClientMessage(net.minecraft.network.chat.Component.literal("§cにせものの影だった！"), true);
+                }
+            }
+        }
+        // ---- 飛び出す
+        if (eruptIn > 0 && --eruptIn == 0 || t >= Attack.SHADOW_DIVE.length - 1) erupt(sl);
+    }
+
+    private void shadowPool(ServerLevel sl, Vec3 c, boolean real, int t) {
+        if (t % 3 != 0) return;
+        Gimmicks.ring(sl, c.add(0, 0.1, 0), 1.2, ParticleTypes.SQUID_INK, 6);
+        sl.sendParticles(ParticleTypes.LARGE_SMOKE, c.x, c.y + 0.1, c.z, 2, 0.5, 0, 0.5, 0);
+        if (real && t % 12 == 0) sl.sendParticles(new DustParticleOptions(RED, 1.2F), c.x, c.y + 0.2, c.z, 3, 0.4, 0, 0.4, 0);
+    }
+
+    private void erupt(ServerLevel sl) {
+        setInvisible(false);
+        fakes.clear();
+        triggerAnim("main", "emerge");
+        smoke(position());
+        for (LivingEntity e : inRadius(position(), 3.0, 3.0)) if (slash(e, dmg(18, 22), 1.0)) launch(e, 0.8);
+        for (int i = 0; i < 8; i++) {
+            double a = i * Math.PI / 4;
+            BladeSpikeEntity.spawn(this, getX() + Math.cos(a) * 2, getY(), getZ() + Math.sin(a) * 2, 2, dmg(12, 14));
+        }
+        swordSound();
+        shake(10);
+        attackTick = Attack.SHADOW_DIVE.length;
     }
 
     /** 剣の攻撃：第2形態では裂傷もつける */
@@ -132,6 +317,7 @@ public class BladeDragonEntity extends AbstractBoss {
     @Override
     protected void bossAiStep() {
         LivingEntity target = this.getTarget();
+        if (level() instanceof ServerLevel sl) tickGimmicks(sl);
         if (attack != Attack.NONE) {
             tickAttack(target);
             return;
@@ -194,6 +380,7 @@ public class BladeDragonEntity extends AbstractBoss {
 
     private void endAttack() {
         Attack done = this.attack;
+        if (done == Attack.SHADOW_DIVE) { fakes.clear(); eruptIn = 0; }
         this.attack = Attack.NONE;
         this.lastAttack = done;
         this.setNoGravity(false);
@@ -327,6 +514,11 @@ public class BladeDragonEntity extends AbstractBoss {
                         shake(25);
                     }
                 }
+            }
+            case SHADOW_DIVE -> { if (level() instanceof ServerLevel sl) tickShadowDive(sl, t); }
+            case STUNNED -> {                       // 目を回している：受けるダメージ1.5倍
+                if (t % 6 == 0 && level() instanceof ServerLevel sl)
+                    sl.sendParticles(ParticleTypes.CRIT, getX(), getY() + 2.5, getZ(), 6, 0.8, 0.2, 0.8, 0.1);
             }
             case PHASE_CHANGE -> {                  // 第2形態へ  1.4 秒に目と剣が赤く
                 if (t == 28) {

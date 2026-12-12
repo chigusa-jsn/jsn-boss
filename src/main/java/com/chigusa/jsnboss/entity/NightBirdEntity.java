@@ -4,6 +4,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
@@ -41,8 +42,12 @@ import java.util.UUID;
  * 急降下の瞬間に大怪鳥の方を見ていると、見切られて急降下が外れ、少しのあいだ落ちてくる（攻撃のチャンス）。
  * 第2形態「明けない夜」：まわりが暗くなり、飛んでいるあいだは姿が消える。技の瞬間だけ現れる。
  * 暗視がついている人には、いつも姿が見えて輪郭が光る。
+ * ギミック（1本目）巣の卵：地面に卵を3つ産む。15秒以内に全部割ると、怒って落ちてくる（攻撃のチャンス）。
+ *   割れなかった卵からは夜鳥がかえり、大怪鳥の体力が少し戻る。
+ * ギミック（2本目）闇夜の狩り：まっ暗になり、地面に月明かりの輪が2つ出る。6秒後、闇から全員を襲う。
+ *   輪の中にいれば無事。全員が輪の中にいると、月明かりに照らされて落ちてくる。
  */
-public class NightBirdEntity extends AbstractBoss {
+public class NightBirdEntity extends AbstractBoss implements com.chigusa.jsnboss.dungeon.GimmickPart.Host {
     private static final String A = "animation.night_bird.";
     private static final RawAnimation FLY = RawAnimation.begin().thenLoop(A + "fly");
     private static final RawAnimation DEATH = RawAnimation.begin().thenPlayAndHold(A + "death");
@@ -107,6 +112,152 @@ public class NightBirdEntity extends AbstractBoss {
     @Override
     protected boolean isInvulnerableNow() { return attack == Attack.PHASE_CHANGE; }
 
+    // ============================================================ ギミック
+    private final List<UUID> eggs = new ArrayList<>();
+    private int eggTimer, eggCd = 200;
+    private final List<Vec3> moonCircles = new ArrayList<>();
+    private int huntTimer, huntCd = 300;
+    private static final int EGG_TIME = 300, HUNT_TIME = 120;
+    private static final Vector3f MOON = new Vector3f(1.0F, 0.95F, 0.7F);
+
+    /** 技の途中でも、落ちてくる（気絶） */
+    private void fallStunned() {
+        releaseGrab();
+        attack = Attack.NONE;
+        startAttack(Attack.STUNNED);
+    }
+
+    private void tickGimmicks(ServerLevel sl) {
+        if (attack == Attack.PHASE_CHANGE) return;
+        // ---- 巣の卵（1本目）
+        if (eggTimer > 0) {
+            eggTimer--;
+            List<Entity> alive = new ArrayList<>();
+            eggs.removeIf(u -> { Entity e = sl.getEntity(u); if (e == null || !e.isAlive()) return true; alive.add(e); return false; });
+            if (eggTimer % 20 == 0 && eggTimer > 0)
+                for (ServerPlayer p : Gimmicks.fighters(this, 48)) p.displayClientMessage(Component.literal("§b卵がかえるまで あと" + eggTimer / 20 + "秒（残り" + alive.size() + "個）"), true);
+            if (eggTimer < 60 && eggTimer % 6 == 0)
+                for (Entity e : alive) sl.sendParticles(ParticleTypes.CRIT, e.getX(), e.getY() + 0.8, e.getZ(), 4, 0.3, 0.3, 0.3, 0.05);
+            if (eggTimer == 0) {
+                for (Entity e : alive) {                         // かえってしまった
+                    for (int i = 0; i < 2; i++) spawnMinion(sl, e.position().add(0, 1, 0), getTarget());
+                    sl.sendParticles(ParticleTypes.LARGE_SMOKE, e.getX(), e.getY() + 0.6, e.getZ(), 12, 0.3, 0.3, 0.3, 0.02);
+                    heal(60.0F);
+                    e.discard();
+                }
+                eggs.clear();
+                if (!alive.isEmpty()) Gimmicks.title(this, "§c卵がかえった…", "§f夜鳥が増え、大怪鳥の体力が戻った");
+                eggCd = 800;
+            }
+        } else if (!isPhase2() && getHealth() <= getMaxHealth() * 0.9F && --eggCd <= 0) {
+            layEggs(sl);
+        }
+        // ---- 闇夜の狩り（2本目）
+        if (huntTimer > 0) {
+            huntTimer--;
+            int t = HUNT_TIME - huntTimer;
+            double r = 3.5 - t * 1.0 / HUNT_TIME;                  // 輪は少しずつ小さくなる
+            if (t % 3 == 0) for (Vec3 c : moonCircles) {
+                Gimmicks.ring(sl, c.add(0, 0.15, 0), r, new DustParticleOptions(MOON, 1.6F), 28);
+                sl.sendParticles(ParticleTypes.END_ROD, c.x, c.y + 3, c.z, 2, 0.3, 1.5, 0.3, 0);
+            }
+            if (t % 20 == 0) for (ServerPlayer p : Gimmicks.fighters(this, 48))
+                p.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 30, 0, false, false));
+            if (huntTimer == 0) resolveHunt(sl, r);
+        } else if (isPhase2() && attack == Attack.NONE && --huntCd <= 0) {
+            startHunt(sl);
+        }
+    }
+
+    private void layEggs(ServerLevel sl) {
+        List<ServerPlayer> fs = Gimmicks.fighters(this, 40);
+        Vec3 c = fs.isEmpty() ? position() : fs.get(random.nextInt(fs.size())).position();
+        eggs.clear();
+        for (int i = 0; i < 3; i++) {
+            double a = random.nextDouble() * Math.PI * 2, r = 5 + random.nextDouble() * 6;
+            double x = c.x + Math.cos(a) * r, z = c.z + Math.sin(a) * r;
+            var egg = com.chigusa.jsnboss.registry.ModDungeon.NIGHT_EGG.get().create(sl);
+            if (egg == null) continue;
+            egg.moveTo(x, groundY(x, c.y + 4, z), z, random.nextFloat() * 360, 0);
+            egg.setOwner(this);
+            sl.addFreshEntity(egg);
+            eggs.add(egg.getUUID());
+            sl.sendParticles(new DustParticleOptions(PALE, 1.5F), x, egg.getY() + 1, z, 20, 0.4, 0.6, 0.4, 0);
+        }
+        eggTimer = EGG_TIME;
+        playSound(SoundEvents.PHANTOM_AMBIENT, 3.0F, 0.6F);
+        Gimmicks.title(this, "§b巣の卵", "§f15秒以内に、卵を3つとも割れ！");
+    }
+
+    @Override
+    public void partBroken(com.chigusa.jsnboss.dungeon.GimmickPart part, DamageSource source) {
+        if (!(level() instanceof ServerLevel sl)) return;
+        eggs.remove(part.getUUID());
+        sl.sendParticles(new net.minecraft.core.particles.ItemParticleOption(ParticleTypes.ITEM, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.EGG)),
+                part.getX(), part.getY() + 0.6, part.getZ(), 16, 0.3, 0.3, 0.3, 0.1);
+        playSound(SoundEvents.TURTLE_EGG_BREAK, 2.0F, 0.6F);
+        if (eggs.isEmpty() && eggTimer > 0) {                 // 全部割った：怒って落ちてくる
+            eggTimer = 0;
+            eggCd = 800;
+            playSound(SoundEvents.PHANTOM_DEATH, 3.0F, 0.7F);
+            fallStunned();
+            Gimmicks.title(this, "§a卵をぜんぶ割った！", "§f大怪鳥が怒りで落ちてくる。今がチャンス");
+        }
+    }
+
+    private void startHunt(ServerLevel sl) {
+        moonCircles.clear();
+        List<ServerPlayer> fs = Gimmicks.fighters(this, 40);
+        Vec3 c = fs.isEmpty() ? position() : fs.get(0).position();
+        if (!fs.isEmpty()) {                                   // みんなの真ん中あたり
+            Vec3 sum = Vec3.ZERO;
+            for (ServerPlayer p : fs) sum = sum.add(p.position());
+            c = sum.scale(1.0 / fs.size());
+        }
+        double a0 = random.nextDouble() * Math.PI * 2;
+        for (int i = 0; i < 2; i++) {
+            double a = a0 + i * Math.PI, r = 5 + random.nextDouble() * 4;
+            double x = c.x + Math.cos(a) * r, z = c.z + Math.sin(a) * r;
+            moonCircles.add(new Vec3(x, groundY(x, c.y + 4, z), z));
+        }
+        huntTimer = HUNT_TIME;
+        huntCd = 700;
+        playSound(SoundEvents.PHANTOM_AMBIENT, 3.0F, 0.4F);
+        Gimmicks.title(this, "§9闇夜の狩り", "§f月明かりの輪に入れ！");
+    }
+
+    private void resolveHunt(ServerLevel sl, double r) {
+        List<ServerPlayer> fs = Gimmicks.fighters(this, 48);
+        int safe = 0;
+        for (ServerPlayer p : fs) {
+            boolean in = false;
+            for (Vec3 c : moonCircles) if (Gimmicks.inside(p, c, r + 0.3)) in = true;
+            if (in) { safe++; continue; }
+            sl.sendParticles(ParticleTypes.SQUID_INK, p.getX(), p.getY() + 1, p.getZ(), 20, 0.5, 0.6, 0.5, 0.05);
+            if (damage(p, dmg(14, 18), 1.0)) p.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 60, 0));
+        }
+        playSound(SoundEvents.PHANTOM_SWOOP, 3.0F, 0.4F);
+        for (Vec3 c : moonCircles) sl.sendParticles(ParticleTypes.FLASH, c.x, c.y + 1, c.z, 1, 0, 0, 0, 0);
+        if (!fs.isEmpty() && safe == fs.size()) {
+            setInvisible(false);
+            fallStunned();
+            Gimmicks.title(this, "§a月明かりが大怪鳥を照らした！", "§f落ちてくる。今がチャンス");
+        }
+        moonCircles.clear();
+    }
+
+    private void spawnMinion(ServerLevel sl, Vec3 at, LivingEntity target) {
+        Phantom ph = EntityTypeHolder.phantom(sl);
+        if (ph == null) return;
+        ph.moveTo(at.x, at.y, at.z, random.nextFloat() * 360, 0);
+        ph.setPhantomSize(0);
+        ph.addTag(MINION_TAG);
+        ph.addEffect(new MobEffectInstance(MobEffects.FIRE_RESISTANCE, 20 * 60 * 10, 0, false, false));
+        if (target != null) ph.setTarget(target);
+        ph.setPersistenceRequired();
+        sl.addFreshEntity(ph);
+    }
+
     @Override
     public boolean isNoGravity() { return attack != Attack.STUNNED; }
 
@@ -169,6 +320,7 @@ public class NightBirdEntity extends AbstractBoss {
     @Override
     protected void bossAiStep() {
         LivingEntity target = this.getTarget();
+        if (level() instanceof ServerLevel sl) tickGimmicks(sl);
         if (isPhase2()) darkNight();
         if (attack != Attack.NONE) {
             setInvisible(false);

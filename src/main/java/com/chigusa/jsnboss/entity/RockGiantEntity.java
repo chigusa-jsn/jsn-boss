@@ -4,6 +4,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
@@ -36,6 +37,10 @@ import java.util.Map;
  * 岩の巨人。苔むした岩の巨人で、重くて遅いがとても硬い。ノックバックしない。
  * 叩きつけ・薙ぎ払い・岩の柱・大岩投げ・地割れで戦う。
  * 第2形態（HP1100以下）：割れ目からマグマが光り、落石と怒りの連打が増える。地割れの後にマグマが残る。
+ * ギミック（1本目）落石の罠：天井（空）から大岩が降ってくる印が出る。4秒後に落ちてくるので、
+ *   巨人を印の上までおびき寄せて岩を当てると、大ダメージで気絶する。
+ * ギミック（2本目）岩の鎧：全身を岩の鎧でおおい、受けるダメージが4分の1になる。
+ *   ツルハシで叩くと鎧がはがれていき、全部はがすと気絶する。
  */
 public class RockGiantEntity extends AbstractBoss {
     private static final String A = "animation.rock_giant.";
@@ -53,6 +58,7 @@ public class RockGiantEntity extends AbstractBoss {
         FISSURE(32, 90, "fissure"),
         ROCKFALL(44, 260, "rockfall"),
         FURY(60, 200, "fury"),
+        STUNNED(80, 0, "stunned"),
         PHASE_CHANGE(60, 0, "phase_change");
 
         public final int length, cooldown;
@@ -101,10 +107,114 @@ public class RockGiantEntity extends AbstractBoss {
         return attack == Attack.PHASE_CHANGE;
     }
 
+    // ============================================================ ギミック
+    private final List<Vec3> marks = new ArrayList<>();
+    private int trapTimer, trapCd = 240;
+    private static final int TRAP_TIME = 80, FALL_AT = 61;      // 14 ブロック上から約19tickで落ちる
+    private int armor, armorMax, armorCd = 60;
+    private static final org.joml.Vector3f WARN = new org.joml.Vector3f(1.0F, 0.6F, 0.2F);
+
+    private void stun(String title, String sub) {
+        attack = Attack.NONE;
+        startAttack(Attack.STUNNED);
+        shake(15);
+        Gimmicks.title(this, title, sub);
+    }
+
+    private void tickGimmicks(ServerLevel sl) {
+        if (attack == Attack.PHASE_CHANGE) return;
+        // ---- 落石の罠（1本目）
+        if (trapTimer > 0) {
+            trapTimer--;
+            int t = TRAP_TIME - trapTimer;
+            if (t % 3 == 0) for (Vec3 c : marks) {
+                Gimmicks.ring(sl, c.add(0, 0.15, 0), 2.5, new net.minecraft.core.particles.DustParticleOptions(WARN, 1.5F), 22);
+                sl.sendParticles(new BlockParticleOption(ParticleTypes.FALLING_DUST, Blocks.GRAVEL.defaultBlockState()), c.x, c.y + 10, c.z, 3, 1.0, 0.5, 1.0, 0);
+            }
+            if (t == FALL_AT) for (Vec3 c : marks) BoulderEntity.drop(this, c.x, c.z, 14, dmg(14, 16));
+            if (trapTimer == 0) {
+                boolean hit = false;
+                for (Vec3 c : marks) if (Gimmicks.inside(this, c, 2.8)) hit = true;
+                marks.clear();
+                if (hit) {
+                    hurt(damageSources().fallingBlock(this), 120.0F);
+                    stun("§a大岩が巨人に命中！", "§f巨人が気絶した。今がチャンス");
+                }
+            }
+        } else if (!isPhase2() && getHealth() <= getMaxHealth() * 0.92F && --trapCd <= 0 && attack == Attack.NONE) {
+            startTrap(sl);
+        }
+        // ---- 岩の鎧（2本目）
+        if (armor > 0) {
+            if (tickCount % 4 == 0) {
+                double a = tickCount * 0.3;
+                for (int i = 0; i < 3; i++) {
+                    double aa = a + i * Math.PI * 2 / 3;
+                    sl.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.COBBLED_DEEPSLATE.defaultBlockState()),
+                            getX() + Math.cos(aa) * 1.8, getY() + 1 + (i * 1.2), getZ() + Math.sin(aa) * 1.8, 2, 0.1, 0.2, 0.1, 0);
+                }
+            }
+        } else if (isPhase2() && attack == Attack.NONE && --armorCd <= 0) {
+            int n = Gimmicks.fighters(this, 40).size();
+            armorMax = Math.min(14, 8 + 2 * Math.max(0, n - 1));
+            armor = armorMax;
+            armorCd = 900;
+            playSound(SoundEvents.ANVIL_LAND, 2.5F, 0.4F);
+            sl.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.COBBLED_DEEPSLATE.defaultBlockState()),
+                    getX(), getY() + 2, getZ(), 120, 1.5, 1.8, 1.5, 0.2);
+            Gimmicks.title(this, "§7岩の鎧", "§fツルハシで叩いて、鎧をはがせ！");
+        }
+    }
+
+    private void startTrap(ServerLevel sl) {
+        marks.clear();
+        for (ServerPlayer p : Gimmicks.fighters(this, 32)) {
+            double x = p.getX(), z = p.getZ();
+            marks.add(new Vec3(x, groundY(x, p.getY() + 2, z), z));
+        }
+        LivingEntity target = getTarget();
+        for (int i = marks.size(); i < 3; i++) {                   // 少なくとも3つ。巨人と相手のあいだに
+            Vec3 c = target != null ? position().lerp(target.position(), 0.4 + random.nextDouble() * 0.5) : position();
+            double a = random.nextDouble() * Math.PI * 2, r = 2 + random.nextDouble() * 4;
+            double x = c.x + Math.cos(a) * r, z = c.z + Math.sin(a) * r;
+            marks.add(new Vec3(x, groundY(x, getY() + 3, z), z));
+        }
+        trapTimer = TRAP_TIME;
+        trapCd = 700;
+        playSound(SoundEvents.RAVAGER_ROAR, 3.0F, 0.5F);
+        shake(8);
+        Gimmicks.title(this, "§6落石の罠", "§f印の上に巨人をおびき寄せろ！");
+    }
+
+    @Override
+    public boolean hurt(DamageSource source, float amount) {
+        if (!level().isClientSide && armor > 0 && attack != Attack.PHASE_CHANGE) {
+            boolean pick = source.getEntity() instanceof Player p && source.getDirectEntity() == p
+                    && (p.getMainHandItem().is(net.minecraft.tags.ItemTags.PICKAXES) || p.getMainHandItem().getItem() instanceof net.minecraft.world.item.PickaxeItem);
+            if (pick) {
+                armor--;
+                playSound(SoundEvents.STONE_BREAK, 2.0F, 0.6F);
+                if (level() instanceof ServerLevel sl)
+                    sl.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.COBBLED_DEEPSLATE.defaultBlockState()),
+                            getX(), getY() + 2, getZ(), 25, 1.0, 1.0, 1.0, 0.2);
+                for (ServerPlayer pl : Gimmicks.fighters(this, 40))
+                    pl.displayClientMessage(net.minecraft.network.chat.Component.literal("§7岩の鎧 のこり " + armor + " / " + armorMax), true);
+                if (armor == 0) stun("§a岩の鎧がくだけた！", "§f巨人が気絶した。今がチャンス");
+            } else {
+                amount *= 0.25F;
+                if (source.getEntity() instanceof Player && level() instanceof ServerLevel sl)
+                    sl.sendParticles(ParticleTypes.CRIT, getX(), getY() + 2, getZ(), 4, 0.8, 0.8, 0.8, 0);
+            }
+        }
+        if (attack == Attack.STUNNED) amount *= 1.5F;
+        return super.hurt(source, amount);
+    }
+
     // ============================================================ AI
     @Override
     protected void bossAiStep() {
         LivingEntity target = this.getTarget();
+        if (level() instanceof ServerLevel sl) tickGimmicks(sl);
         if (attack != Attack.NONE) {
             tickAttack(target);
             return;
@@ -121,7 +231,7 @@ public class RockGiantEntity extends AbstractBoss {
         if (this.tickCount % 10 == 0 || this.getNavigation().isDone()) {
             this.getNavigation().moveTo(target, 1.0);
         }
-        if (globalCooldown <= 0) {
+        if (globalCooldown <= 0 && trapTimer <= 0) {
             Attack next = chooseAttack(target);
             if (next != null) startAttack(next);
         }
@@ -252,6 +362,10 @@ public class RockGiantEntity extends AbstractBoss {
                     hitArc(6.0, 70, 16.0F, 2.0);
                     groundImpact(forward().scale(3.5), 3.0F, 14);
                 }
+            }
+            case STUNNED -> {                       // 気絶（ギミック）：受けるダメージ1.5倍
+                if (t % 6 == 0 && level() instanceof ServerLevel sl)
+                    sl.sendParticles(ParticleTypes.CRIT, getX(), getY() + 4.0, getZ(), 8, 1.0, 0.2, 1.0, 0.1);
             }
             case PHASE_CHANGE -> {                  // 第2形態へ  1.6 秒に吠えるとマグマが噴き出す
                 if (t == 32) {

@@ -28,6 +28,11 @@ for i in range(3):
 anim("spider_drone", "idle", 0.6, {"lamp": {"scale": keys((0, [1, 1, 1]), (0.3, [1.4, 1.4, 1.4]), (0.6, [1, 1, 1]))}}, loop=True)
 anim("spider_drone", "walk", 0.3, LEGS, loop=True)
 anim("spider_drone", "death", 0.4, shrink("root", 0.4))
+anim("night_egg", "idle", 1.6, {"egg": {"rotation": keys((0, Z), (0.2, [0, 0, 8]), (0.4, [0, 0, -8]), (0.6, Z), (1.6, Z))}}, loop=True)
+anim("night_egg", "death", 0.4, shrink("egg", 0.4))
+anim("shadow_blade", "idle", 1.0, {"blade": {"rotation": keys((0, [0, 0, 3]), (0.5, [0, 0, -3]), (1.0, [0, 0, 3]))},
+                                   "pool": {"scale": keys((0, [1, 1, 1]), (0.5, [1.15, 1, 1.15]), (1.0, [1, 1, 1]))}}, loop=True)
+anim("shadow_blade", "death", 0.5, shrink("root", 0.5))
 
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)

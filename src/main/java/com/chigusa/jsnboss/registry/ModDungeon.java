@@ -248,6 +248,10 @@ public final class ModDungeon {
             mob("generator", GimmickPart::new, 1.0F, 1.5F, true, () -> GimmickPart.attributes(80.0), 0x8A909A, 0xFF5A3A);
     public static final DeferredHolder<EntityType<?>, EntityType<GimmickPart>> SPIDER_DRONE =
             mob("spider_drone", GimmickPart::new, 0.7F, 0.5F, true, () -> GimmickPart.attributes(12.0), 0x8A909A, 0xFF3A3A);
+    public static final DeferredHolder<EntityType<?>, EntityType<GimmickPart>> NIGHT_EGG =
+            mob("night_egg", GimmickPart::new, 1.0F, 1.0F, true, () -> GimmickPart.attributes(40.0), 0x2A2E4A, 0x9AE0FF);
+    public static final DeferredHolder<EntityType<?>, EntityType<GimmickPart>> SHADOW_BLADE =
+            mob("shadow_blade", GimmickPart::new, 0.8F, 1.6F, true, () -> GimmickPart.attributes(30.0), 0x1A1424, 0xFF2A3A);
     public static final DeferredHolder<EntityType<?>, EntityType<GimmickPart>> YARN_BALL =
             mob("yarn_ball", GimmickPart::new, 1.2F, 1.2F, true, GimmickPart::small, 0xE86A8A, 0xFFE27A);
 

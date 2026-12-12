@@ -690,5 +690,9 @@
   "entity.jsnboss.generator": "Generator",
   "item.jsnboss.generator_spawn_egg": "Generator Spawn Egg",
   "entity.jsnboss.spider_drone": "Spider Drone",
-  "item.jsnboss.spider_drone_spawn_egg": "Spider Drone Spawn Egg"
+  "item.jsnboss.spider_drone_spawn_egg": "Spider Drone Spawn Egg",
+  "entity.jsnboss.night_egg": "Night Egg",
+  "item.jsnboss.night_egg_spawn_egg": "Night Egg Spawn Egg",
+  "entity.jsnboss.shadow_blade": "Shadow Blade",
+  "item.jsnboss.shadow_blade_spawn_egg": "Shadow Blade Spawn Egg"
 }
