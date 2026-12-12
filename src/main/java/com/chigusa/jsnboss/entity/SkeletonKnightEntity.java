@@ -3,6 +3,7 @@ package com.chigusa.jsnboss.entity;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
@@ -38,6 +39,8 @@ import java.util.UUID;
 /**
  * 双魂の骸骨騎士（骸骨の双子の第2形態）。黒と青白の骨が半分ずつの、4本腕の騎士。
  * 上の2本で曲刀、下の2本で長弓。先に倒した方で動き方が変わる（剣士が残る＝剣寄り、弓使いが残る＝弓寄り）。
+ * ギミック 鏡写し：胸の炎が8秒ごとに黒と青白に変わる。黒い炎の間は近くからの攻撃を、
+ *   青白い炎の間は矢・魔法などの離れた攻撃を跳ね返す（攻撃した人に3割返る）。炎を見て攻め方を変える。
  */
 public class SkeletonKnightEntity extends AbstractBoss {
     private static final String A = "animation.skeleton_knight.";
@@ -115,9 +118,54 @@ public class SkeletonKnightEntity extends AbstractBoss {
     @Override
     protected boolean isInvulnerableNow() { return attack == Attack.RISE; }
 
+    // ---- ギミック：鏡写し（true = 黒い炎：近くからの攻撃を返す）
+    private boolean blackFlame = true;
+    private int stanceTimer = 160;
+    private boolean mirrorAnnounced;
+    private static final org.joml.Vector3f BLACK = new org.joml.Vector3f(0.15F, 0.1F, 0.2F);
+    private static final org.joml.Vector3f PALE = new org.joml.Vector3f(0.6F, 0.9F, 1.0F);
+
+    private void tickMirror(ServerLevel sl) {
+        if (attack == Attack.RISE) return;
+        if (!mirrorAnnounced) {
+            mirrorAnnounced = true;
+            Gimmicks.title(this, "§b鏡写し", "§f黒い炎：近くの攻撃を返す ／ 青白い炎：矢と魔法を返す");
+        }
+        if (--stanceTimer <= 0) {
+            blackFlame = !blackFlame;
+            stanceTimer = 160;
+            playSound(SoundEvents.SOUL_ESCAPE.value(), 2.0F, blackFlame ? 0.5F : 1.4F);
+            for (ServerPlayer p : Gimmicks.fighters(this, 40))
+                p.displayClientMessage(net.minecraft.network.chat.Component.literal(blackFlame
+                        ? "§8黒い炎：近くからの攻撃が返される（弓で狙え）" : "§b青白い炎：矢と魔法が返される（近づいて斬れ）"), true);
+        }
+        if (tickCount % 3 == 0) {
+            Vec3 chest = position().add(0, getBbHeight() * 0.62, 0).add(forward().scale(0.5));
+            sl.sendParticles(new net.minecraft.core.particles.DustParticleOptions(blackFlame ? BLACK : PALE, 2.0F), chest.x, chest.y, chest.z, 5, 0.2, 0.2, 0.2, 0);
+            sl.sendParticles(blackFlame ? ParticleTypes.SMOKE : ParticleTypes.SOUL_FIRE_FLAME, chest.x, chest.y, chest.z, 2, 0.15, 0.15, 0.15, 0.01);
+        }
+    }
+
+    @Override
+    public boolean hurt(DamageSource source, float amount) {
+        if (!level().isClientSide && attack != Attack.RISE && source.getEntity() instanceof LivingEntity att && att != this) {
+            boolean ranged = source.getDirectEntity() instanceof net.minecraft.world.entity.projectile.Projectile
+                    || source.is(net.minecraft.world.damagesource.DamageTypes.MAGIC) || source.is(net.minecraft.world.damagesource.DamageTypes.INDIRECT_MAGIC);
+            if (ranged != blackFlame) {                         // 跳ね返す
+                att.hurt(damageSources().thorns(this), amount * 0.3F);
+                playSound(SoundEvents.SHIELD_BLOCK, 1.5F, blackFlame ? 0.6F : 1.4F);
+                if (level() instanceof ServerLevel sl)
+                    sl.sendParticles(ParticleTypes.ENCHANTED_HIT, getX(), getY() + 1.5, getZ(), 12, 0.6, 0.6, 0.6, 0.2);
+                return false;
+            }
+        }
+        return super.hurt(source, amount);
+    }
+
     // ============================================================ AI
     @Override
     protected void bossAiStep() {
+        if (level() instanceof ServerLevel sl) tickMirror(sl);
         LivingEntity target = this.getTarget();
         if (!risen) {
             risen = true;

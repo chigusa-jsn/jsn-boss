@@ -4,6 +4,7 @@ import com.chigusa.jsnboss.registry.ModEffects;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
@@ -36,14 +37,19 @@ import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 /**
  * 鋼鉄の機甲蜘蛛（機械系ボス）。6本脚の蜘蛛型の機械。とても硬く、ノックバックしない。
  * 回転ノコギリ・ミサイル・火炎放射・主砲・ジャンプ踏みつけ・蒸気噴射。
  * 主砲とミサイルの後は「オーバーヒート」で止まり、その間は受けるダメージが2倍になる。
  * 第2形態（HP1000以下）「暴走」：光が赤くなり、動きが速く、オーバーヒートが短くなる。
+ * ギミック（1本目）発電機：まわりに発電機が3台立ち、バリアでダメージを8割減らす。全部壊すと装甲が開いて
+ *   長いオーバーヒート（ダメージ2倍）。
+ * ギミック（2本目）子蜘蛛ドローン：小さな自爆ドローンが3体、人を追いかける。追いつくと1.5秒後に爆発。
+ *   蜘蛛の近くで爆発させると、蜘蛛に大ダメージ＋オーバーヒート。叩けば壊せる。
  */
-public class IronSpiderEntity extends AbstractBoss {
+public class IronSpiderEntity extends AbstractBoss implements com.chigusa.jsnboss.dungeon.GimmickPart.Host {
     private static final String A = "animation.iron_spider.";
     private static final RawAnimation IDLE = RawAnimation.begin().thenLoop(A + "idle");
     private static final RawAnimation WALK = RawAnimation.begin().thenLoop(A + "walk");
@@ -111,11 +117,135 @@ public class IronSpiderEntity extends AbstractBoss {
         return attack == Attack.PHASE_CHANGE;
     }
 
-    /** オーバーヒート中は受けるダメージが2倍。自分のミサイルの爆発では傷つかない */
+    /** オーバーヒート中は受けるダメージが2倍。自分のミサイルの爆発では傷つかない。発電機のバリア中は8割減 */
     @Override
     public boolean hurt(DamageSource source, float amount) {
         if (source.getEntity() == this) return false;
+        if (shielded() && attack != Attack.OVERHEAT) {
+            amount *= 0.2F;
+            if (level() instanceof ServerLevel sl) sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 1.5, getZ(), 10, 1.2, 0.8, 1.2, 0.1);
+        }
         return super.hurt(source, attack == Attack.OVERHEAT ? amount * 2.0F : amount);
+    }
+
+    // ============================================================ ギミック
+    private final List<UUID> generators = new ArrayList<>();
+    private final List<UUID> drones = new ArrayList<>();
+    private int genCd = 160, droneCd = 200;
+    private boolean longOverheat;
+
+    private boolean shielded() { return !generators.isEmpty(); }
+
+    private List<net.minecraft.world.entity.Entity> alive(ServerLevel sl, List<UUID> ids) {
+        List<net.minecraft.world.entity.Entity> out = new ArrayList<>();
+        ids.removeIf(u -> { var e = sl.getEntity(u); if (e == null || !e.isAlive()) return true; out.add(e); return false; });
+        return out;
+    }
+
+    private void tickGimmicks(ServerLevel sl) {
+        // ---- 発電機（1本目）
+        List<net.minecraft.world.entity.Entity> gens = alive(sl, generators);
+        if (!gens.isEmpty()) {
+            if (tickCount % 4 == 0) {
+                for (var g : gens) {                            // 発電機から蜘蛛へ電気が流れる
+                    Vec3 a = g.position().add(0, 1.4, 0), b = position().add(0, 1.5, 0);
+                    for (int i = 0; i <= 8; i++) {
+                        Vec3 q = a.lerp(b, i / 8.0);
+                        sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, q.x, q.y, q.z, 1, 0.1, 0.1, 0.1, 0);
+                    }
+                }
+                sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 1.5, getZ(), 6, 2.0, 1.2, 2.0, 0.02);
+            }
+        } else if (!isPhase2() && attack == Attack.NONE && getHealth() <= getMaxHealth() * 0.93F && --genCd <= 0) {
+            startGenerators(sl);
+        }
+        // ---- 子蜘蛛ドローン（2本目）
+        if (alive(sl, drones).isEmpty() && isPhase2() && attack != Attack.PHASE_CHANGE && --droneCd <= 0) {
+            startDrones(sl);
+        }
+    }
+
+    private void startGenerators(ServerLevel sl) {
+        double a0 = random.nextDouble() * Math.PI * 2;
+        for (int i = 0; i < 3; i++) {
+            double a = a0 + i * Math.PI * 2 / 3, x = getX() + Math.cos(a) * 10, z = getZ() + Math.sin(a) * 10;
+            var g = com.chigusa.jsnboss.registry.ModDungeon.GENERATOR.get().create(sl);
+            if (g == null) continue;
+            g.moveTo(x, groundY(x, getY() + 3, z), z, 0, 0);
+            g.setOwner(this);
+            sl.addFreshEntity(g);
+            generators.add(g.getUUID());
+        }
+        playSound(SoundEvents.BEACON_ACTIVATE, 2.5F, 0.6F);
+        Gimmicks.title(this, "§c発電機", "§fバリアでダメージが通りにくい。3台ぜんぶ壊して！");
+    }
+
+    private void startDrones(ServerLevel sl) {
+        for (int i = 0; i < 3; i++) {
+            double a = random.nextDouble() * Math.PI * 2;
+            var d = com.chigusa.jsnboss.registry.ModDungeon.SPIDER_DRONE.get().create(sl);
+            if (d == null) continue;
+            d.moveTo(getX() + Math.cos(a) * 2.5, getY() + 0.5, getZ() + Math.sin(a) * 2.5, 0, 0);
+            d.setOwner(this);
+            d.tag = 0;                                          // 0 = 追いかけ中、1〜 = 爆発までの tick
+            sl.addFreshEntity(d);
+            drones.add(d.getUUID());
+        }
+        droneCd = 500;
+        playSound(SoundEvents.SPIDER_AMBIENT, 2.0F, 1.6F);
+        Gimmicks.title(this, "§c子蜘蛛ドローン", "§f蜘蛛の近くまで連れていって、爆発させろ！");
+    }
+
+    @Override
+    public void partTick(com.chigusa.jsnboss.dungeon.GimmickPart part) {
+        if (!(level() instanceof ServerLevel sl) || part.getType() != com.chigusa.jsnboss.registry.ModDungeon.SPIDER_DRONE.get()) return;
+        ServerPlayer near = null;
+        double best = 1e9;
+        for (ServerPlayer p : Gimmicks.fighters(part, 32)) { double d = p.distanceToSqr(part); if (d < best) { best = d; near = p; } }
+        if (part.tag == 0) {
+            if (near != null) {
+                Vec3 d = near.position().subtract(part.position()).multiply(1, 0, 1);
+                if (d.lengthSqr() > 1e-3) d = d.normalize().scale(0.22);
+                part.setDeltaMovement(d.x, part.getDeltaMovement().y, d.z);
+                part.setYRot((float) (Mth.atan2(d.z, d.x) * (180F / Math.PI)) - 90F);
+                if (best < 1.6 * 1.6) { part.tag = 30; playSound(SoundEvents.TNT_PRIMED, 1.2F, 1.6F); }
+            }
+        } else {
+            if (near != null) {                                 // 爆発までのあいだも、ゆっくりついてくる
+                Vec3 d = near.position().subtract(part.position()).multiply(1, 0, 1);
+                if (d.lengthSqr() > 1e-3) d = d.normalize().scale(0.08);
+                part.setDeltaMovement(d.x, part.getDeltaMovement().y, d.z);
+            }
+            if (part.tag % 5 == 0) sl.sendParticles(ParticleTypes.FLAME, part.getX(), part.getY() + 0.6, part.getZ(), 3, 0.1, 0.1, 0.1, 0.01);
+            if (--part.tag <= 0) {
+                Vec3 c = part.position();
+                sl.sendParticles(ParticleTypes.EXPLOSION, c.x, c.y + 0.5, c.z, 2, 0.4, 0.3, 0.4, 0);
+                playSound(SoundEvents.GENERIC_EXPLODE.value(), 1.5F, 1.2F);
+                for (ServerPlayer p : Gimmicks.fighters(part, 4)) if (p.distanceToSqr(part) < 3 * 3) damage(p, 10.0F, 1.0);
+                if (distanceToSqr(c) < 4.5 * 4.5) {             // 蜘蛛の近くで爆発
+                    hurt(damageSources().explosion(null, null), 80.0F);
+                    if (attack != Attack.PHASE_CHANGE) { attack = Attack.NONE; startAttack(Attack.OVERHEAT); }
+                    Gimmicks.title(this, "§aドローンが蜘蛛を巻きこんだ！", "§fオーバーヒート中。今がチャンス");
+                }
+                part.discard();
+            }
+        }
+    }
+
+    @Override
+    public void partBroken(com.chigusa.jsnboss.dungeon.GimmickPart part, DamageSource source) {
+        if (!(level() instanceof ServerLevel sl)) return;
+        if (part.getType() == com.chigusa.jsnboss.registry.ModDungeon.GENERATOR.get()) {
+            generators.remove(part.getUUID());
+            sl.sendParticles(ParticleTypes.EXPLOSION, part.getX(), part.getY() + 1, part.getZ(), 1, 0, 0, 0, 0);
+            playSound(SoundEvents.GENERIC_EXPLODE.value(), 1.5F, 1.4F);
+            if (alive(sl, generators).isEmpty()) {              // 全部壊した：装甲が開く
+                genCd = 700;
+                longOverheat = true;
+                if (attack != Attack.PHASE_CHANGE) { attack = Attack.NONE; startAttack(Attack.OVERHEAT); }
+                Gimmicks.title(this, "§aバリアが消えた！", "§f装甲が開いた。今がチャンス");
+            }
+        }
     }
 
     @Override
@@ -129,6 +259,7 @@ public class IronSpiderEntity extends AbstractBoss {
     @Override
     protected void bossAiStep() {
         LivingEntity target = this.getTarget();
+        if (level() instanceof ServerLevel sl) tickGimmicks(sl);
         if (attack != Attack.NONE) {
             tickAttack(target);
             return;
@@ -190,6 +321,11 @@ public class IronSpiderEntity extends AbstractBoss {
     }
 
     private void endAttack() {
+        if (this.attack == Attack.OVERHEAT && longOverheat) {   // 発電機を壊した：もう一度（合計6秒）
+            longOverheat = false;
+            this.attackTick = 0;
+            return;
+        }
         Attack done = this.attack;
         this.attack = Attack.NONE;
         this.lastAttack = done;

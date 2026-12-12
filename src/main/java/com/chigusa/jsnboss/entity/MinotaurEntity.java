@@ -25,8 +25,10 @@ import java.util.UUID;
  * 三面六臂のミノタウロス。牛の頭が3つ、腕が6本（上：大斧、真ん中：大弓、下：魔法の光）。
  * 斧・弓・魔法と、3つの頭が同時に吐く「三頭の咆哮」を使い分ける。
  * HP が半分になると体が光って3体（斧の牛・弓の牛・魔法の牛）に分裂する。3体とも倒すと勝ち。
+ * ギミック（1本目）迷宮：まわりに石柱が5本立ち、20秒のあいだ突進をくり返す。柱の前でよけて柱にぶつけると、
+ *   角が刺さって長く動けない（受けるダメージ1.5倍）。柱は突進でしか壊れない。
  */
-public class MinotaurEntity extends MinotaurBase {
+public class MinotaurEntity extends MinotaurBase implements com.chigusa.jsnboss.dungeon.GimmickPart.Host {
     private static final String A = "animation.minotaur.";
     private static final RawAnimation IDLE = RawAnimation.begin().thenLoop(A + "idle");
     private static final RawAnimation WALK = RawAnimation.begin().thenLoop(A + "walk");
@@ -51,9 +53,92 @@ public class MinotaurEntity extends MinotaurBase {
     @Override
     protected boolean isInvulnerableNow() { return attack == Attack.SPLIT; }
 
+    // ---- ギミック：迷宮
+    private final List<UUID> pillars = new java.util.ArrayList<>();
+    private int mazeTimer, mazeCd = 200;
+    private boolean longStun;
+
+    @Override
+    public void partBroken(com.chigusa.jsnboss.dungeon.GimmickPart part, DamageSource source) { pillars.remove(part.getUUID()); }
+
+    @Override
+    public boolean partHit(com.chigusa.jsnboss.dungeon.GimmickPart part, DamageSource source) { return true; }   // 柱は人には壊せない
+
+    private List<net.minecraft.world.entity.Entity> alivePillars(ServerLevel sl) {
+        List<net.minecraft.world.entity.Entity> out = new java.util.ArrayList<>();
+        for (UUID u : pillars) { var e = sl.getEntity(u); if (e != null && e.isAlive()) out.add(e); }
+        return out;
+    }
+
+    private void tickMaze(ServerLevel sl) {
+        if (mazeTimer > 0) {
+            mazeTimer--;
+            if (attack == Attack.CHARGE && attackTick >= 12) {             // 突進が柱にぶつかった
+                for (var pl : alivePillars(sl)) {
+                    if (!getBoundingBox().inflate(0.5).intersects(pl.getBoundingBox())) continue;
+                    sl.sendParticles(new net.minecraft.core.particles.BlockParticleOption(ParticleTypes.BLOCK,
+                            net.minecraft.world.level.block.Blocks.STONE_BRICKS.defaultBlockState()), pl.getX(), pl.getY() + 1.5, pl.getZ(), 60, 0.6, 1.2, 0.6, 0.1);
+                    playSound(SoundEvents.ZOMBIE_BREAK_WOODEN_DOOR, 2.0F, 0.5F);
+                    pl.discard();
+                    pillars.remove(pl.getUUID());
+                    shake(16);
+                    longStun = true;
+                    startAttack(Attack.STUNNED);
+                    Gimmicks.title(this, "§a角が柱に刺さった！", "§fミノタウロスが動けない。今がチャンス");
+                    break;
+                }
+            }
+            if (mazeTimer == 0) endMaze(sl);
+        } else if (attack == Attack.NONE && getHealth() <= getMaxHealth() * 0.93F && --mazeCd <= 0) {
+            startMaze(sl);
+        }
+    }
+
+    private void startMaze(ServerLevel sl) {
+        pillars.clear();
+        double a0 = random.nextDouble() * Math.PI * 2;
+        for (int i = 0; i < 5; i++) {
+            double a = a0 + i * Math.PI * 2 / 5, r = 6 + random.nextDouble() * 3;
+            double x = getX() + Math.cos(a) * r, z = getZ() + Math.sin(a) * r;
+            var pl = com.chigusa.jsnboss.registry.ModDungeon.STONE_PILLAR.get().create(sl);
+            if (pl == null) continue;
+            pl.moveTo(x, groundY(x, getY() + 3, z), z, 0, 0);
+            pl.setOwner(this);
+            sl.addFreshEntity(pl);
+            pillars.add(pl.getUUID());
+            sl.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, x, pl.getY() + 1, z, 8, 0.5, 0.5, 0.5, 0.02);
+        }
+        mazeTimer = 400;
+        cooldowns.put(Attack.CHARGE, 0);
+        globalCooldown = 20;
+        playSound(SoundEvents.ANVIL_LAND, 2.0F, 0.5F);
+        Gimmicks.title(this, "§6迷宮", "§f柱の前で突進をよけて、柱にぶつけろ！");
+    }
+
+    private void endMaze(ServerLevel sl) {
+        for (var pl : alivePillars(sl)) {
+            sl.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, pl.getX(), pl.getY() + 1, pl.getZ(), 8, 0.5, 0.8, 0.5, 0.02);
+            pl.discard();
+        }
+        pillars.clear();
+        mazeTimer = 0;
+        mazeCd = 700;
+    }
+
+    @Override
+    protected void endAttack() {
+        boolean again = attack == Attack.STUNNED && longStun;
+        super.endAttack();
+        if (again) {                                                       // 柱に刺さった：もう一度気絶（合計5秒）
+            longStun = false;
+            startAttack(Attack.STUNNED);
+        }
+    }
+
     @Override
     protected void bossAiStep() {
         LivingEntity target = this.getTarget();
+        if (level() instanceof ServerLevel sl) tickMaze(sl);
         if (attack != Attack.NONE) {
             tickAttack(target);
             return;
@@ -72,6 +157,12 @@ public class MinotaurEntity extends MinotaurBase {
         double dist = Math.sqrt(distanceToSqr(target));
         boolean sight = hasLineOfSight(target);
         List<Attack> pool = pool();
+        if (mazeTimer > 0) {                                                // 迷宮の間は突進ばかり
+            add(pool, Attack.CHARGE, 6);
+            add(pool, Attack.TRIPLE_ARROW, 1);
+            if (!pool.isEmpty()) startAttack(pool.get(random.nextInt(pool.size())));
+            return;
+        }
         if (dist < 5) {
             add(pool, Attack.AXE_SLAM, 3);
             add(pool, Attack.SPIN, 3);
@@ -103,6 +194,7 @@ public class MinotaurEntity extends MinotaurBase {
     }
 
     private void split(ServerLevel sl) {
+        endMaze(sl);
         float each = Math.max(50, getHealth() / 3.0F);
         EntityType<?>[] types = {ModEntities.MINOTAUR_AXE.get(), ModEntities.MINOTAUR_BOW.get(), ModEntities.MINOTAUR_MAGIC.get()};
         MinotaurSplitEntity[] made = new MinotaurSplitEntity[3];

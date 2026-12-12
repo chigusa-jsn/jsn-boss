@@ -15,6 +15,19 @@ anim("lightning_rod", "idle", 1.0, {"rod": {"scale": keys((0, [1, 1, 1]), (0.5, 
 anim("lightning_rod", "death", 0.6, {"rod": {"rotation": keys((0, Z), (0.6, [0, 0, 80]))}})
 anim("yarn_ball", "idle", 1.0, {"ball": {"rotation": keys((0, Z), (0.5, [180, 0, 0]), (1.0, [360, 0, 0]))}}, loop=True)
 anim("yarn_ball", "death", 0.5, shrink("root", 0.5))
+anim("stone_pillar", "idle", 2.0, {"pillar": {"scale": keys((0, [1, 1, 1]), (2, [1, 1, 1]))}}, loop=True)
+anim("stone_pillar", "death", 0.6, {"pillar": {"position": keys((0, Z), (0.6, [0, -20, 0]))}})
+anim("generator", "idle", 0.8, {"core": {"rotation": keys((0, Z), (0.8, [0, 360, 0])),
+                                        "scale": keys((0, [1, 1, 1]), (0.4, [1.2, 1.2, 1.2]), (0.8, [1, 1, 1]))}}, loop=True)
+anim("generator", "death", 0.6, shrink("root", 0.6))
+LEGS = {}
+for i in range(3):
+    for side, s in (("right", 1), ("left", -1)):
+        ph = 1 if (i % 2 == 0) == (side == "right") else -1
+        LEGS[f"{side}_leg{i}"] = {"rotation": keys((0, [0, ph * 20, 0]), (0.15, [0, -ph * 20, 0]), (0.3, [0, ph * 20, 0]))}
+anim("spider_drone", "idle", 0.6, {"lamp": {"scale": keys((0, [1, 1, 1]), (0.3, [1.4, 1.4, 1.4]), (0.6, [1, 1, 1]))}}, loop=True)
+anim("spider_drone", "walk", 0.3, LEGS, loop=True)
+anim("spider_drone", "death", 0.4, shrink("root", 0.4))
 
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)

@@ -9,6 +9,7 @@ import net.minecraft.nbt.NbtUtils;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.world.BossEvent;
@@ -33,6 +34,8 @@ import java.util.UUID;
  * ミノタウロスの分身（第2形態）。斧の牛・弓の牛・魔法の牛の3体で、ボスバーは3体の体力の合計。
  * 斧：近づいて振り下ろし・回転斬り・突進。弓：距離を取って射る。魔法：浮いて魔法陣と、ほかの2体の回復。
  * 3体とも倒すと勝ち。最後に倒れた1体がドロップと核を落とす。
+ * ギミック（2本目）三つの顔：15秒ごとに1体の顔が光る（4秒）。光る顔と目が合うと動けなくなる。
+ *   光っている間に背中から叩くと2倍のダメージ。
  */
 public class MinotaurSplitEntity extends MinotaurBase {
     public static final int AXE = 0, BOW = 1, MAGIC = 2;
@@ -114,10 +117,56 @@ public class MinotaurSplitEntity extends MinotaurBase {
     @Override
     protected int nextGlobalCooldown() { return role == AXE ? 26 : 34; }
 
+    // ---- ギミック：三つの顔
+    private int glareTicks, glareCd = 160;
+    private static final org.joml.Vector3f GLARE = new org.joml.Vector3f(1.0F, 0.85F, 0.3F);
+
+    /** 生きている中でいちばん番号の小さい1体が、だれの顔を光らせるか決める */
+    private void tickGlare(ServerLevel sl) {
+        boolean leader = true;
+        for (MinotaurSplitEntity m : others()) if (m.role < role) leader = false;
+        if (leader && --glareCd <= 0) {
+            List<MinotaurSplitEntity> all = new ArrayList<>(others());
+            all.add(this);
+            MinotaurSplitEntity pick = all.get(random.nextInt(all.size()));
+            pick.glareTicks = 80;
+            glareCd = 300;
+            Gimmicks.title(this, "§6三つの顔", "§f光る顔と目を合わせるな！ 背中を叩け！");
+        }
+        if (glareTicks <= 0) return;
+        glareTicks--;
+        Vec3 head = position().add(0, getBbHeight() * 0.85, 0).add(forward().scale(0.8));
+        if (glareTicks % 3 == 0) sl.sendParticles(new DustParticleOptions(GLARE, 2.0F), head.x, head.y, head.z, 6, 0.3, 0.3, 0.3, 0);
+        if (glareTicks % 5 != 0) return;
+        for (ServerPlayer p : Gimmicks.fighters(this, 16)) {
+            Vec3 toP = p.position().subtract(position()).multiply(1, 0, 1).normalize();
+            Vec3 look = p.getLookAngle().multiply(1, 0, 1).normalize();
+            boolean infront = forward().dot(toP) > 0.5, looking = look.dot(toP.scale(-1)) > 0.6;
+            if (!infront || !looking || !p.hasLineOfSight(this)) continue;
+            p.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN, 30, 5));
+            p.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.WEAKNESS, 30, 2));
+            damage(p, 3.0F, 0);
+            p.displayClientMessage(Component.literal("§6光る顔と目が合ってしまった…"), true);
+        }
+    }
+
+    @Override
+    public boolean hurt(DamageSource source, float amount) {
+        if (glareTicks > 0 && source.getEntity() instanceof LivingEntity att) {
+            Vec3 toA = att.position().subtract(position()).multiply(1, 0, 1).normalize();
+            if (forward().dot(toA) < -0.2) {                     // 背中から
+                amount *= 2.0F;
+                if (level() instanceof ServerLevel sl) sl.sendParticles(ParticleTypes.CRIT, getX(), getY() + 2, getZ(), 15, 0.6, 0.6, 0.6, 0.2);
+            }
+        }
+        return super.hurt(source, amount);
+    }
+
     // ============================================================ AI
     @Override
     protected void bossAiStep() {
         LivingEntity target = this.getTarget();
+        if (level() instanceof ServerLevel sl) tickGlare(sl);
         if (role == MAGIC) hover();
         if (attack != Attack.NONE) {
             tickAttack(target);

@@ -54,6 +54,67 @@ def yarn_ball():
     m.save()
 
 
+@part
+def stone_pillar():
+    m = Model("stone_pillar", 128, 128, seed=603)
+    m.bone("root", [0, 0, 0])
+    m.bone("pillar", [0, 0, 0], parent="root", cubes=[
+        B([-7, 0, -7], [14, 4, 14], "stone_dark", "base"), B([-6, 4, -6], [12, 30, 12], "stone", "shaft"),
+        B([-7, 34, -7], [14, 4, 14], "stone_dark", "cap"), B([-2, 20, -6.5], [4, 4, 1], "rune", "rune")])
+    pal = {"stone": ("#8a7a68", "#b0a08a", "#4a4036"), "stone_dark": ("#5a5048", "#7a6e62", "#2a2420"), "rune": ("#c060ff", "#f0d0ff", "#6a20a0")}
+
+    def det(m, mat, tag, face, rect):
+        fx, fy, fw, fh = rect
+        if mat == "rune": glow_all(m, rect)
+        if mat == "stone" and face != "down":
+            speckle(m, rect, "#6a5e50", fw * fh // 6)
+            for y in range(0, fh, 6):
+                for k in range(fw): m.put(fx + k, fy + y, hexc("#5a5044"))
+    m.paint(pal, det)
+    m.save()
+
+
+@part
+def generator():
+    m = Model("generator", 128, 64, seed=604)
+    m.bone("root", [0, 0, 0])
+    m.bone("body", [0, 0, 0], parent="root", cubes=[
+        B([-6, 0, -6], [12, 3, 12], "steel_dark", "base"), B([-4, 3, -4], [8, 12, 8], "steel", "body"),
+        B([-5, 6, -5], [10, 2, 10], "copper", "coil1"), B([-5, 10, -5], [10, 2, 10], "copper", "coil2"),
+        B([-1, 15, -1], [2, 4, 2], "steel", "mast")])
+    m.bone("core", [0, 21, 0], parent="body", cubes=[B([-2, 19, -2], [4, 4, 4], "core", "core")])
+    pal = {"steel": ("#8a909a", "#c0c6d0", "#4a4e56"), "steel_dark": ("#4a4e56", "#6a6e76", "#24262a"),
+           "copper": ("#c87a4a", "#f0b080", "#7a4020"), "core": ("#ff5a3a", "#ffd0a0", "#a01a10")}
+
+    def det(m, mat, tag, face, rect):
+        fx, fy, fw, fh = rect
+        if mat == "core": glow_all(m, rect)
+        if tag == "body" and face in ("north", "south", "east", "west"):
+            for y in (2, 5, 8):
+                for k in range(1, fw - 1): m.put(fx + k, fy + y, hexc("#ff7a3a"), glow=True)
+    m.paint(pal, det)
+    m.save()
+
+
+@part
+def spider_drone():
+    m = Model("spider_drone", 64, 64, seed=605)
+    m.bone("root", [0, 0, 0])
+    m.bone("body", [0, 3, 0], parent="root", cubes=[
+        B([-3, 2, -3], [6, 3, 6], "steel", "body"), B([-1.5, 5, -1.5], [3, 1, 3], "lamp", "lamp")])
+    for side, sx in (("right", -1), ("left", 1)):
+        for i, z in enumerate((-2, 0, 2)):
+            x0 = 3 if sx > 0 else -7
+            m.bone(f"{side}_leg{i}", [sx * 3, 3, z], parent="root", cubes=[
+                B([x0, 3, z - 0.5], [4, 1, 1], "steel_dark", f"leg{i}"), B([x0 + (3 if sx > 0 else 0), 0, z - 0.5], [1, 3, 1], "steel_dark", f"foot{i}")])
+    pal = {"steel": ("#8a909a", "#c0c6d0", "#4a4e56"), "steel_dark": ("#4a4e56", "#6a6e76", "#24262a"), "lamp": ("#ff3a3a", "#ffc0c0", "#a01010")}
+
+    def det(m, mat, tag, face, rect):
+        if mat == "lamp": glow_all(m, rect)
+    m.paint(pal, det)
+    m.save()
+
+
 if __name__ == "__main__":
     names = sys.argv[1:]
     for f in ALL:

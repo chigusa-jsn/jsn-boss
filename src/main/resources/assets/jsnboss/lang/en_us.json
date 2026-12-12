@@ -684,5 +684,11 @@
   "entity.jsnboss.lightning_rod": "Lightning Rod",
   "item.jsnboss.lightning_rod_spawn_egg": "Lightning Rod Spawn Egg",
   "entity.jsnboss.yarn_ball": "Yarn Ball",
-  "item.jsnboss.yarn_ball_spawn_egg": "Yarn Ball Spawn Egg"
+  "item.jsnboss.yarn_ball_spawn_egg": "Yarn Ball Spawn Egg",
+  "entity.jsnboss.stone_pillar": "Stone Pillar",
+  "item.jsnboss.stone_pillar_spawn_egg": "Stone Pillar Spawn Egg",
+  "entity.jsnboss.generator": "Generator",
+  "item.jsnboss.generator_spawn_egg": "Generator Spawn Egg",
+  "entity.jsnboss.spider_drone": "Spider Drone",
+  "item.jsnboss.spider_drone_spawn_egg": "Spider Drone Spawn Egg"
 }

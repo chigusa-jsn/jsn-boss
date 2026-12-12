@@ -684,5 +684,11 @@
   "entity.jsnboss.lightning_rod": "避雷針",
   "item.jsnboss.lightning_rod_spawn_egg": "避雷針のスポーンエッグ",
   "entity.jsnboss.yarn_ball": "毛玉",
-  "item.jsnboss.yarn_ball_spawn_egg": "毛玉のスポーンエッグ"
+  "item.jsnboss.yarn_ball_spawn_egg": "毛玉のスポーンエッグ",
+  "entity.jsnboss.stone_pillar": "石柱",
+  "item.jsnboss.stone_pillar_spawn_egg": "石柱のスポーンエッグ",
+  "entity.jsnboss.generator": "発電機",
+  "item.jsnboss.generator_spawn_egg": "発電機のスポーンエッグ",
+  "entity.jsnboss.spider_drone": "子蜘蛛ドローン",
+  "item.jsnboss.spider_drone_spawn_egg": "子蜘蛛ドローンのスポーンエッグ"
 }

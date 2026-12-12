@@ -242,6 +242,12 @@ public final class ModDungeon {
     // ------------------------------------------------------------ ボスのギミックで置くもの
     public static final DeferredHolder<EntityType<?>, EntityType<GimmickPart>> LIGHTNING_ROD =
             mob("lightning_rod", GimmickPart::new, 0.9F, 2.4F, true, GimmickPart::sturdy, 0xC87A4A, 0x9AE8FF);
+    public static final DeferredHolder<EntityType<?>, EntityType<GimmickPart>> STONE_PILLAR =
+            mob("stone_pillar", GimmickPart::new, 1.0F, 2.4F, true, GimmickPart::sturdy, 0x8A7A68, 0xC060FF);
+    public static final DeferredHolder<EntityType<?>, EntityType<GimmickPart>> GENERATOR =
+            mob("generator", GimmickPart::new, 1.0F, 1.5F, true, () -> GimmickPart.attributes(80.0), 0x8A909A, 0xFF5A3A);
+    public static final DeferredHolder<EntityType<?>, EntityType<GimmickPart>> SPIDER_DRONE =
+            mob("spider_drone", GimmickPart::new, 0.7F, 0.5F, true, () -> GimmickPart.attributes(12.0), 0x8A909A, 0xFF3A3A);
     public static final DeferredHolder<EntityType<?>, EntityType<GimmickPart>> YARN_BALL =
             mob("yarn_ball", GimmickPart::new, 1.2F, 1.2F, true, GimmickPart::small, 0xE86A8A, 0xFFE27A);
 

@@ -5,6 +5,7 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
@@ -43,6 +44,8 @@ import java.util.UUID;
  * ボスバーは2体の体力の合計。剣士が前、弓使いが後ろで戦い、連携技を使う。
  * どちらかが倒れると、残った方が倒れた方の魂を吸い込んで「双魂の骸骨騎士」に合体する（第2形態）。
  * 剣士のスポーンエッグから出すと、弓使いが隣に一緒に現れる。
+ * ギミック 魂の糸：2体は光る糸でつながっていて、糸にさわるとダメージ。
+ *   片方を倒してから10秒以内にもう片方も倒さないと、倒れた方が半分の体力で起き上がる。
  */
 public class SkeletonTwinEntity extends AbstractBoss {
 
@@ -166,9 +169,61 @@ public class SkeletonTwinEntity extends AbstractBoss {
         if (this.bossEvent.isVisible() != visible) this.bossEvent.setVisible(visible);
     }
 
+    // ---- ギミック：魂の糸
+    private int reviveTimer;
+    private static final int REVIVE_TIME = 200;
+
+    private void tickSoulThread(ServerLevel sl) {
+        SkeletonTwinEntity p = partner();
+        if (sword && p != null && attack != Attack.MERGE) {          // 糸は剣士が引く
+            Vec3 a = position().add(0, 1.2, 0), b = p.position().add(0, 1.2, 0);
+            double len = a.distanceTo(b);
+            if (tickCount % 2 == 0) {
+                int n = (int) Math.min(40, len * 1.5);
+                for (int i = 0; i <= n; i++) {
+                    Vec3 q = a.lerp(b, i / (double) n);
+                    sl.sendParticles(i % 3 == 0 ? ParticleTypes.SOUL_FIRE_FLAME : ParticleTypes.SOUL, q.x, q.y, q.z, 1, 0, 0, 0, 0);
+                }
+            }
+            if (tickCount % 10 == 0 && len > 1) {
+                for (ServerPlayer pl : Gimmicks.fighters(this, 40)) {
+                    Vec3 c = pl.position().add(0, 1.0, 0);
+                    double f = Mth.clamp(c.subtract(a).dot(b.subtract(a)) / (len * len), 0, 1);
+                    if (c.distanceTo(a.lerp(b, f)) < 1.0 && damage(pl, 5.0F, 0.3)) {
+                        pl.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.WITHER, 30, 0));
+                    }
+                }
+            }
+        }
+        if (reviveTimer > 0 && partnerDown && partner() == null && attack != Attack.MERGE) {
+            reviveTimer--;
+            if (reviveTimer % 4 == 0) sl.sendParticles(ParticleTypes.SOUL, mergeFrom.x, mergeFrom.y + 0.5 + (REVIVE_TIME - reviveTimer) / 100.0, mergeFrom.z, 4, 0.4, 0.3, 0.4, 0.01);
+            if (reviveTimer % 20 == 0 && reviveTimer > 0)
+                for (ServerPlayer pl : Gimmicks.fighters(this, 48)) pl.displayClientMessage(net.minecraft.network.chat.Component.literal("§b魂の呼び戻し… あと" + reviveTimer / 20 + "秒"), true);
+            if (reviveTimer == 0) revivePartner(sl);
+        }
+    }
+
+    /** 倒れた相方が、半分の体力で起き上がる */
+    private void revivePartner(ServerLevel sl) {
+        SkeletonTwinEntity t = new SkeletonTwinEntity(sword ? ModEntities.SKELETON_TWIN_BOW.get() : ModEntities.SKELETON_TWIN_SWORD.get(), sl);
+        t.moveTo(mergeFrom.x, groundY(mergeFrom.x, mergeFrom.y + 2, mergeFrom.z), mergeFrom.z, getYRot(), 0);
+        t.setHealth(t.getMaxHealth() * 0.5F);
+        t.partnerId = this.getUUID();
+        t.spawnedPartner = true;
+        if (getTarget() != null) t.setTarget(getTarget());
+        sl.addFreshEntity(t);
+        this.partnerId = t.getUUID();
+        this.partnerDown = false;
+        sl.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, t.getX(), t.getY() + 1, t.getZ(), 40, 0.4, 1.0, 0.4, 0.05);
+        playSound(SoundEvents.SKELETON_HORSE_DEATH, 2.0F, 0.5F);
+        Gimmicks.title(this, "§c相方が起き上がった！", "§f2体を、ほぼ同時に倒そう");
+    }
+
     // ============================================================ AI
     @Override
     protected void bossAiStep() {
+        if (level() instanceof ServerLevel sl) tickSoulThread(sl);
         spawnPartnerIfNeeded();
         LivingEntity target = this.getTarget();
         if (attack != Attack.NONE) {
@@ -451,6 +506,8 @@ public class SkeletonTwinEntity extends AbstractBoss {
     private void onPartnerDown(Vec3 at) {
         this.partnerDown = true;
         this.mergeFrom = at;
+        this.reviveTimer = REVIVE_TIME;
+        Gimmicks.title(this, "§b魂の呼び戻し", "§f10秒以内にもう1体も倒さないと、起き上がる！");
         playSound(SoundEvents.SOUL_ESCAPE.value(), 2.0F, 0.6F);
         if (level() instanceof ServerLevel sl)
             sl.sendParticles(ParticleTypes.SOUL, at.x, at.y + 1, at.z, 20, 0.5, 0.8, 0.5, 0.02);
