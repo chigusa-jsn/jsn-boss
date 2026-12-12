@@ -5,6 +5,7 @@ import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
@@ -39,8 +40,11 @@ import java.util.UUID;
 /**
  * 風の猫。風をまとった大きな山猫。軽やかに跳び回り、風の刃・竜巻・突風・突進で戦う。
  * 第2形態（HP1000以下）：体が半分風になって透け、周りを回る竜巻を2つ引き連れる。
+ * ギミック（1本目）猫の分身：4匹の分身と走り回る。本物は首の鈴が鳴る（音と粒）。本物を叩くと分身が消えて目を回す。
+ *   分身を叩くと突風ではじかれる。20秒で見つけられないと、分身が突風になって全員を吹き飛ばす。
+ * ギミック（2本目）毛玉ころがし：大きな毛玉が誰かへ転がってくる。毛玉を叩くと猫の方へ打ち返せて、当たると猫がじゃれついて隙ができる。
  */
-public class WindCatEntity extends AbstractBoss {
+public class WindCatEntity extends AbstractBoss implements com.chigusa.jsnboss.dungeon.GimmickPart.Host {
     private static final String A = "animation.wind_cat.";
     private static final RawAnimation IDLE = RawAnimation.begin().thenLoop(A + "idle");
     private static final RawAnimation WALK = RawAnimation.begin().thenLoop(A + "walk");
@@ -77,6 +81,15 @@ public class WindCatEntity extends AbstractBoss {
     private final Set<UUID> hitThisAttack = new HashSet<>();
     private Vec3 chargeDir = Vec3.ZERO;
     private boolean landed;
+    // ---- ギミック
+    /** 分身（本物は false）。分身はボスバーを出さず、叩かれると消える */
+    private boolean isClone;
+    private java.util.UUID realCat;
+    private final List<java.util.UUID> clones = new ArrayList<>();
+    private int cloneTimer, cloneCd = 200, ballCd = 160, stagger;
+    private java.util.UUID ball, ballTarget;
+    private int ballLife;
+    private static final int CLONE_TIME = 400;
 
     public WindCatEntity(EntityType<? extends Monster> type, Level level) {
         super(type, level, BossEvent.BossBarColor.GREEN, BossEvent.BossBarColor.BLUE);
@@ -107,10 +120,213 @@ public class WindCatEntity extends AbstractBoss {
         return attack == Attack.PHASE_CHANGE;
     }
 
+    @Override
+    protected boolean showsBossBar() { return !isClone; }
+
+    @Override
+    public boolean hurt(DamageSource source, float amount) {
+        if (level().isClientSide || isRemoved()) return false;
+        if (isClone) {                                          // ハズレ：突風ではじかれて消える
+            if (source.getEntity() instanceof net.minecraft.world.entity.player.Player p && level() instanceof ServerLevel sl) {
+                Vec3 away = p.position().subtract(position()).multiply(1, 0, 1).normalize().scale(1.4);
+                p.setDeltaMovement(away.x, 0.5, away.z);
+                p.hurtMarked = true;
+                p.displayClientMessage(net.minecraft.network.chat.Component.literal("§7ハズレ！ 本物は鈴が鳴っている"), true);
+                sl.sendParticles(ParticleTypes.CLOUD, getX(), getY() + 1, getZ(), 30, 0.6, 0.8, 0.6, 0.08);
+            }
+            discard();
+            return false;
+        }
+        if (cloneTimer > 0 && source.getEntity() instanceof net.minecraft.world.entity.player.Player && level() instanceof ServerLevel sl) {
+            endClones(sl, true);                                // 本物を見つけた
+        }
+        return super.hurt(source, stagger > 0 ? amount * 1.3F : amount);
+    }
+
+    @Override
+    public void addAdditionalSaveData(net.minecraft.nbt.CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        if (isClone) tag.putBoolean("JsnClone", true);
+    }
+
+    @Override
+    public void readAdditionalSaveData(net.minecraft.nbt.CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        if (tag.getBoolean("JsnClone")) isClone = true;
+    }
+
+    // ============================================================ ギミック
+    private void tickGimmicks(ServerLevel sl) {
+        // ---- 猫の分身（1本目）
+        if (cloneTimer > 0) {
+            cloneTimer--;
+            if (cloneTimer % 20 == 0) {                         // 本物の鈴
+                sl.sendParticles(ParticleTypes.NOTE, getX(), getY() + 2.2, getZ(), 2, 0.3, 0.2, 0.3, 0.5);
+                sl.sendParticles(new DustParticleOptions(new org.joml.Vector3f(1.0F, 0.88F, 0.4F), 1.2F), getX(), getY() + 1.6, getZ(), 6, 0.2, 0.2, 0.2, 0);
+                playSound(SoundEvents.NOTE_BLOCK_BELL.value(), 1.5F, 1.6F);
+            }
+            if (cloneTimer == 0) endClones(sl, false);
+        } else if (!isPhase2() && attack == Attack.NONE && stagger == 0 && getHealth() <= getMaxHealth() * 0.9F && --cloneCd <= 0) {
+            startClones(sl);
+        }
+        // ---- 毛玉ころがし（2本目）
+        if (ball != null) {
+            if (--ballLife <= 0 || !(sl.getEntity(ball) instanceof com.chigusa.jsnboss.dungeon.GimmickPart b) || !b.isAlive()) {
+                var e = sl.getEntity(ball);
+                if (e != null) e.discard();
+                ball = null;
+                ballCd = 500;
+            }
+        } else if (isPhase2() && attack == Attack.NONE && stagger == 0 && --ballCd <= 0) {
+            startBall(sl);
+        }
+    }
+
+    private void startClones(ServerLevel sl) {
+        clones.clear();
+        for (int i = 0; i < 4; i++) {
+            WindCatEntity c = (WindCatEntity) getType().create(sl);
+            if (c == null) continue;
+            c.isClone = true;
+            c.realCat = getUUID();
+            double a = random.nextDouble() * Math.PI * 2;
+            c.moveTo(getX() + Math.cos(a) * 3, getY(), getZ() + Math.sin(a) * 3, random.nextFloat() * 360, 0);
+            c.setHealth(c.getMaxHealth());
+            sl.addFreshEntity(c);
+            clones.add(c.getUUID());
+        }
+        sl.sendParticles(ParticleTypes.CLOUD, getX(), getY() + 1, getZ(), 60, 2.0, 1.0, 2.0, 0.1);
+        playSound(SoundEvents.CAT_AMBIENT, 2.0F, 0.6F);
+        cloneTimer = CLONE_TIME;
+        attack = Attack.NONE;
+        Gimmicks.title(this, "§a猫の分身", "§f本物は首の鈴が鳴っている。本物を叩いて！");
+    }
+
+    private void endClones(ServerLevel sl, boolean found) {
+        cloneTimer = 0;
+        cloneCd = 900;
+        for (java.util.UUID u : clones) {
+            var c = sl.getEntity(u);
+            if (c == null) continue;
+            sl.sendParticles(ParticleTypes.CLOUD, c.getX(), c.getY() + 1, c.getZ(), 20, 0.5, 0.6, 0.5, 0.05);
+            if (!found) {                                       // 分身が突風になる
+                for (ServerPlayer p : Gimmicks.fighters(this, 32)) {
+                    if (p.distanceToSqr(c) > 10 * 10) continue;
+                    if (damage(p, 10.0F, 0)) {
+                        Vec3 away = p.position().subtract(c.position()).multiply(1, 0, 1).normalize().scale(1.2);
+                        p.setDeltaMovement(away.x, 0.6, away.z);
+                        p.hurtMarked = true;
+                    }
+                }
+            }
+            c.discard();
+        }
+        clones.clear();
+        if (found) {
+            stagger = 100;
+            attack = Attack.NONE;
+            Gimmicks.title(this, "§a見つけた！", "§f猫が目を回している。今がチャンス");
+        } else {
+            Gimmicks.title(this, "§c見つけられなかった…", "§f分身が突風になった！");
+        }
+    }
+
+    private void startBall(ServerLevel sl) {
+        List<ServerPlayer> fs = Gimmicks.fighters(this, 28);
+        if (fs.isEmpty()) { ballCd = 100; return; }
+        ServerPlayer t = fs.get(random.nextInt(fs.size()));
+        var b = com.chigusa.jsnboss.registry.ModDungeon.YARN_BALL.get().create(sl);
+        if (b == null) return;
+        Vec3 dir = t.position().subtract(position()).multiply(1, 0, 1).normalize();
+        b.moveTo(getX() + dir.x * 2, getY() + 0.5, getZ() + dir.z * 2, 0, 0);
+        b.setOwner(this);
+        b.tag = 0;
+        sl.addFreshEntity(b);
+        ball = b.getUUID();
+        ballTarget = t.getUUID();
+        ballLife = 300;
+        Gimmicks.title(this, "§d毛玉ころがし", "§f毛玉を叩くと、猫の方へ打ち返せる！");
+        playSound(SoundEvents.CAT_PURREOW, 2.0F, 0.8F);
+    }
+
+    @Override
+    public void partTick(com.chigusa.jsnboss.dungeon.GimmickPart part) {
+        if (!(level() instanceof ServerLevel sl)) return;
+        Vec3 goal;
+        if (part.tag == 0) {                                    // 狙った人へ転がる
+            var t = ballTarget == null ? null : sl.getEntity(ballTarget);
+            if (!(t instanceof ServerPlayer p) || !p.isAlive()) { part.discard(); return; }
+            goal = p.position();
+            for (ServerPlayer o : Gimmicks.fighters(this, 40)) {
+                if (o.distanceToSqr(part) < 1.6 * 1.6) {
+                    if (damage(o, 10.0F, 1.2)) launch(o, 0.4);
+                    sl.sendParticles(ParticleTypes.POOF, part.getX(), part.getY() + 0.6, part.getZ(), 12, 0.4, 0.4, 0.4, 0.02);
+                    part.discard();
+                    return;
+                }
+            }
+        } else {                                                // 打ち返された：猫へ
+            goal = position();
+            if (part.distanceToSqr(this) < 2.6 * 2.6) {
+                part.discard();
+                stagger = 100;
+                attack = Attack.NONE;
+                sl.sendParticles(ParticleTypes.HEART, getX(), getY() + 2, getZ(), 8, 0.6, 0.4, 0.6, 0);
+                Gimmicks.title(this, "§a猫が毛玉にじゃれついた！", "§f今がチャンス");
+                playSound(SoundEvents.CAT_PURR, 2.0F, 1.0F);
+                return;
+            }
+        }
+        Vec3 d = goal.subtract(part.position()).multiply(1, 0, 1);
+        double sp = part.tag == 0 ? 0.32 : 0.5;
+        if (d.lengthSqr() > 1e-4) d = d.normalize().scale(sp);
+        part.setDeltaMovement(d.x, part.getDeltaMovement().y, d.z);
+        part.setYRot((float) (Mth.atan2(d.z, d.x) * (180F / Math.PI)) - 90F);
+    }
+
+    @Override
+    public boolean partHit(com.chigusa.jsnboss.dungeon.GimmickPart part, DamageSource source) {
+        if (part.tag == 0 && source.getEntity() instanceof net.minecraft.world.entity.player.Player) {
+            part.tag = 1;                                       // 打ち返す
+            playSound(SoundEvents.WOOL_HIT, 2.0F, 0.8F);
+        }
+        return true;
+    }
+
+    @Override
+    public void partBroken(com.chigusa.jsnboss.dungeon.GimmickPart part, DamageSource source) {}
+
     // ============================================================ AI
     @Override
     protected void bossAiStep() {
         LivingEntity target = this.getTarget();
+        if (isClone) {                                          // 分身：本物がいなくなったら消える。攻撃はせず走り回る
+            if (!(level() instanceof ServerLevel sl) || realCat == null || !(sl.getEntity(realCat) instanceof WindCatEntity r) || !r.isAlive() || r.cloneTimer <= 0) {
+                discard();
+                return;
+            }
+            if (this.tickCount % 20 == 0 || this.getNavigation().isDone()) {
+                double a = random.nextDouble() * Math.PI * 2, d = 3 + random.nextDouble() * 7;
+                this.getNavigation().moveTo(r.getX() + Math.cos(a) * d, r.getY(), r.getZ() + Math.sin(a) * d, 1.4);
+            }
+            return;
+        }
+        if (level() instanceof ServerLevel sl) tickGimmicks(sl);
+        if (stagger > 0) {                                      // 目を回している
+            stagger--;
+            this.getNavigation().stop();
+            this.setDeltaMovement(0, getDeltaMovement().y, 0);
+            if (stagger % 6 == 0 && level() instanceof ServerLevel sl)
+                sl.sendParticles(ParticleTypes.CRIT, getX(), getY() + 2.2, getZ(), 5, 0.5, 0.2, 0.5, 0.05);
+            return;
+        }
+        if (cloneTimer > 0) {                                   // 分身の間は攻撃せず、本物も走り回る
+            if (this.tickCount % 20 == 0 || this.getNavigation().isDone()) {
+                double a = random.nextDouble() * Math.PI * 2, d = 3 + random.nextDouble() * 7;
+                this.getNavigation().moveTo(getX() + Math.cos(a) * d, getY(), getZ() + Math.sin(a) * d, 1.4);
+            }
+            return;
+        }
 
         // 第2形態：周りを回る竜巻を2つ保つ
         if (isPhase2() && this.tickCount % 40 == 0 && attack != Attack.PHASE_CHANGE) {

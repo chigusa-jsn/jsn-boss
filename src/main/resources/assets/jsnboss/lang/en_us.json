@@ -680,5 +680,9 @@
   "item.jsnboss.kaguya_emblem_2": "Kaguya Emblem II",
   "emblem.jsnboss.kaguya.effect_2": "At night and on the Moon, heal 1 every 4s",
   "item.jsnboss.kaguya_emblem_3": "Kaguya Emblem III",
-  "emblem.jsnboss.kaguya.effect_3": "At night and on the Moon, heal 1 every 3s"
+  "emblem.jsnboss.kaguya.effect_3": "At night and on the Moon, heal 1 every 3s",
+  "entity.jsnboss.lightning_rod": "Lightning Rod",
+  "item.jsnboss.lightning_rod_spawn_egg": "Lightning Rod Spawn Egg",
+  "entity.jsnboss.yarn_ball": "Yarn Ball",
+  "item.jsnboss.yarn_ball_spawn_egg": "Yarn Ball Spawn Egg"
 }

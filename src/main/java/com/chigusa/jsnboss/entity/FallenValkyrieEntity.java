@@ -2,6 +2,7 @@ package com.chigusa.jsnboss.entity;
 
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -41,6 +42,8 @@ import java.util.UUID;
  * 堕ちた戦乙女（高精細モデル）。羽根の刃の翼で空を飛び、光る長槍で戦う。
  * 地上：槍の連突き・なぎ払い・地より出ずる槍・羽根の刃・飛翔。空中：槍の雨・羽根の刃・急降下突き（着地して地上へ戻る）。
  * 第2形態（HP1100以下）「完全なる堕天」：光が赤紫に、翼がボロボロに。槍の牢獄が増え、槍が3列になる。
+ * ギミック（1本目）天秤の裁き：全員に光か闇の印。同じ色の陣に入らないと大ダメージ。全員成功で戦乙女がよろける。
+ * ギミック（2本目）ヴァルハラの槍：巨大な槍の円。中に入った人数でダメージを分け合う。誰もいないと全体に衝撃。
  */
 public class FallenValkyrieEntity extends AbstractBoss {
     private static final EntityDataAccessor<Boolean> FLYING =
@@ -69,6 +72,8 @@ public class FallenValkyrieEntity extends AbstractBoss {
         DIVE(60, 0, "dive"),
         PRISON(48, 260, "prison"),
         GRAND_CHANT(400, 500, "prison"),
+        JUDGMENT(140, 700, "prison"),
+        VALHALLA(110, 560, "prison"),
         PHASE_CHANGE(60, 0, "phase_change");
 
         public final int length, cooldown;
@@ -89,6 +94,9 @@ public class FallenValkyrieEntity extends AbstractBoss {
     private final Map<Attack, Integer> cooldowns = new EnumMap<>(Attack.class);
     private final Set<UUID> hitThisAttack = new HashSet<>();
     private Vec3 diveDir = Vec3.ZERO;
+    /** ギミック成功でよろけている残り tick（この間は動かず、受けるダメージ 1.3 倍） */
+    private int stagger;
+    private boolean judgedOnce, valhallaOnce;
 
     public FallenValkyrieEntity(EntityType<? extends Monster> type, Level level) {
         super(type, level, BossEvent.BossBarColor.WHITE, BossEvent.BossBarColor.PINK);
@@ -134,11 +142,28 @@ public class FallenValkyrieEntity extends AbstractBoss {
         return attack == Attack.PHASE_CHANGE;
     }
 
+    @Override
+    public boolean hurt(net.minecraft.world.damagesource.DamageSource source, float amount) {
+        return super.hurt(source, stagger > 0 ? amount * 1.3F : amount);
+    }
+
     // ============================================================ AI
     @Override
     protected void bossAiStep() {
         LivingEntity target = this.getTarget();
+        if (stagger > 0) {                                      // ギミック成功：よろけて動けない
+            stagger--;
+            this.getNavigation().stop();
+            this.setDeltaMovement(0, getDeltaMovement().y, 0);
+            if (stagger % 5 == 0 && level() instanceof ServerLevel sl)
+                sl.sendParticles(ParticleTypes.CRIT, getX(), getY() + 3.2, getZ(), 4, 0.6, 0.2, 0.6, 0.05);
+            return;
+        }
         if (isFlying()) flightTicks++;
+        if (attack == Attack.NONE && !isFlying() && target != null) {     // 初めての時は、その本数のギミックから
+            if (!judgedOnce && getPhase() < 2 && getHealth() <= getMaxHealth() * 0.93F) { judgedOnce = true; startAttack(Attack.JUDGMENT); }
+            else if (!valhallaOnce && getPhase() == 2) { valhallaOnce = true; startAttack(Attack.VALHALLA); }
+        }
         if (attack != Attack.NONE) {
             tickAttack(target);
             return;
@@ -201,6 +226,8 @@ public class FallenValkyrieEntity extends AbstractBoss {
             if (flightTicks > 80) add(pool, Attack.DIVE, 2 + flightTicks / 60);
         } else {
             add(pool, Attack.TAKEOFF, 2);
+            if (getPhase() < 2 && judgedOnce) add(pool, Attack.JUDGMENT, 3);
+            if (getPhase() == 2) add(pool, Attack.VALHALLA, 3);
             if (isPhase2()) add(pool, Attack.PRISON, 2);
             if (getPhase() >= 3) add(pool, Attack.GRAND_CHANT, 5);
             if (dist < 5) {
@@ -371,6 +398,8 @@ public class FallenValkyrieEntity extends AbstractBoss {
                 }
             }
             case GRAND_CHANT -> tickGrandChant(t);
+            case JUDGMENT -> tickJudgment(t);
+            case VALHALLA -> tickValhalla(t);
             case PHASE_CHANGE -> {                  // 第2形態へ  1.5 秒に翼を広げて光が赤紫に
                 if (t == 1 && isFlying()) setFlying(false);
                 if (t == 30) {
@@ -391,6 +420,125 @@ public class FallenValkyrieEntity extends AbstractBoss {
             default -> {}
         }
         if (attackTick >= attack.length) endAttack();
+    }
+
+    // ============================================================ ギミック：天秤の裁き（1本目）
+    private final Map<UUID, Boolean> marks = new java.util.HashMap<>();   // true = 光、false = 闇
+    private Vec3 lightSpot = Vec3.ZERO, darkSpot = Vec3.ZERO;
+    private static final double JUDGE_R = 3.5;
+    private static final Vector3f GOLD = new Vector3f(1.0F, 0.9F, 0.45F);
+    private static final Vector3f VIOLET = new Vector3f(0.55F, 0.2F, 0.85F);
+
+    private void tickJudgment(int t) {
+        if (!(level() instanceof ServerLevel sl)) return;
+        this.getNavigation().stop();
+        this.setDeltaMovement(0, getDeltaMovement().y, 0);
+        if (t == 1) {
+            if (isFlying()) setFlying(false);
+            double a = random.nextDouble() * Math.PI * 2;
+            Vec3 off = new Vec3(Math.cos(a), 0, Math.sin(a)).scale(7.5);
+            lightSpot = new Vec3(getX() + off.x, 0, getZ() + off.z);
+            lightSpot = new Vec3(lightSpot.x, groundY(lightSpot.x, getY() + 3, lightSpot.z), lightSpot.z);
+            darkSpot = new Vec3(getX() - off.x, 0, getZ() - off.z);
+            darkSpot = new Vec3(darkSpot.x, groundY(darkSpot.x, getY() + 3, darkSpot.z), darkSpot.z);
+            com.chigusa.jsnboss.vfx.Circles.charge(sl, lightSpot, com.chigusa.jsnboss.vfx.Circles.HOLY, (float) JUDGE_R, 110);
+            com.chigusa.jsnboss.vfx.Circles.charge(sl, darkSpot, com.chigusa.jsnboss.vfx.Circles.DARK, (float) JUDGE_R, 110);
+            marks.clear();
+            List<ServerPlayer> fs = Gimmicks.fighters(this, 32);
+            java.util.Collections.shuffle(fs, new java.util.Random(random.nextLong()));
+            for (int i = 0; i < fs.size(); i++) {
+                boolean light = i % 2 == 0;
+                marks.put(fs.get(i).getUUID(), light);
+                Gimmicks.title(fs.get(i), light ? "§e天秤の裁き：光の印" : "§5天秤の裁き：闇の印",
+                        light ? "§f金色の陣に入って！" : "§f紫の陣に入って！");
+            }
+            playSound(SoundEvents.BELL_RESONATE, 2.5F, 0.8F);
+        }
+        if (t % 4 == 0) {
+            Gimmicks.ring(sl, lightSpot, JUDGE_R, new DustParticleOptions(GOLD, 1.4F), 24);
+            Gimmicks.ring(sl, darkSpot, JUDGE_R, new DustParticleOptions(VIOLET, 1.4F), 24);
+            for (ServerPlayer p : sl.players()) {
+                Boolean light = marks.get(p.getUUID());
+                if (light == null) continue;
+                sl.sendParticles(new DustParticleOptions(light ? GOLD : VIOLET, 1.2F), p.getX(), p.getY() + 2.4, p.getZ(), 3, 0.15, 0.1, 0.15, 0);
+            }
+        }
+        if (t == 118) {                                         // 裁きが下る
+            int ok = 0, all = 0;
+            for (ServerPlayer p : sl.players()) {
+                Boolean light = marks.get(p.getUUID());
+                if (light == null || !p.isAlive()) continue;
+                all++;
+                if (Gimmicks.inside(p, light ? lightSpot : darkSpot, JUDGE_R + 0.3)) {
+                    ok++;
+                    sl.sendParticles(ParticleTypes.HAPPY_VILLAGER, p.getX(), p.getY() + 1, p.getZ(), 8, 0.4, 0.5, 0.4, 0);
+                } else {
+                    damage(p, dmg(18, 22), 0.4);
+                    p.addEffect(new net.minecraft.world.effect.MobEffectInstance(light
+                            ? net.minecraft.world.effect.MobEffects.BLINDNESS : net.minecraft.world.effect.MobEffects.WITHER, 60, 0));
+                    sl.sendParticles(new DustParticleOptions(light ? GOLD : VIOLET, 2.0F), p.getX(), p.getY() + 1, p.getZ(), 30, 0.4, 0.8, 0.4, 0);
+                }
+            }
+            com.chigusa.jsnboss.vfx.Circles.flash(sl, lightSpot, com.chigusa.jsnboss.vfx.Circles.HOLY, (float) JUDGE_R + 1);
+            com.chigusa.jsnboss.vfx.Circles.flash(sl, darkSpot, com.chigusa.jsnboss.vfx.Circles.DARK, (float) JUDGE_R + 1);
+            playSound(SoundEvents.LIGHTNING_BOLT_THUNDER, 1.5F, 1.4F);
+            if (all > 0 && ok == all) {
+                Gimmicks.title(this, "§a天秤は釣り合った", "§f戦乙女がよろけた！ 今がチャンス");
+                stagger = 100;
+            } else if (all > 0) {
+                Gimmicks.title(this, "§c裁きが下った", "");
+            }
+            marks.clear();
+        }
+    }
+
+    // ============================================================ ギミック：ヴァルハラの槍（2本目）
+    private Vec3 valhallaSpot = Vec3.ZERO;
+    private static final double VALHALLA_R = 3.5;
+
+    private void tickValhalla(int t) {
+        if (!(level() instanceof ServerLevel sl)) return;
+        this.getNavigation().stop();
+        this.setDeltaMovement(0, getDeltaMovement().y, 0);
+        if (t == 1) {
+            if (isFlying()) setFlying(false);
+            List<ServerPlayer> fs = Gimmicks.fighters(this, 32);
+            Vec3 at = fs.isEmpty() ? position() : fs.get(random.nextInt(fs.size())).position();
+            valhallaSpot = new Vec3(at.x, groundY(at.x, at.y + 2, at.z), at.z);
+            com.chigusa.jsnboss.vfx.Circles.charge(sl, valhallaSpot, com.chigusa.jsnboss.vfx.Circles.HOLY, (float) VALHALLA_R, 90);
+            com.chigusa.jsnboss.vfx.Circles.circle(sl, valhallaSpot.add(0, 16, 0), com.chigusa.jsnboss.vfx.Circles.HOLY, 3.0F, 90,
+                    com.chigusa.jsnboss.vfx.CircleOptions.CHARGE | com.chigusa.jsnboss.vfx.CircleOptions.SKY);
+            Gimmicks.title(this, "§bヴァルハラの槍", "§f光の円にみんなで入って、痛みを分け合って！");
+            playSound(SoundEvents.BEACON_ACTIVATE, 2.5F, 0.6F);
+        }
+        if (t % 3 == 0) {
+            Gimmicks.ring(sl, valhallaSpot, VALHALLA_R, new DustParticleOptions(CYAN, 1.5F), 28);
+            double h = 16 - 14.0 * t / 92;                       // 空から槍が降りてくる
+            for (int i = 0; i < 6; i++)
+                sl.sendParticles(ParticleTypes.END_ROD, valhallaSpot.x, valhallaSpot.y + h + i * 0.8, valhallaSpot.z, 1, 0.05, 0, 0.05, 0);
+        }
+        if (t == 92) {
+            List<ServerPlayer> fs = Gimmicks.fighters(this, 40);
+            List<ServerPlayer> in = new ArrayList<>();
+            for (ServerPlayer p : fs) if (Gimmicks.inside(p, valhallaSpot, VALHALLA_R + 0.3)) in.add(p);
+            float total = 24.0F * Math.max(1, Math.min(fs.size(), 4));
+            if (in.isEmpty()) {
+                for (ServerPlayer p : fs) if (p.distanceToSqr(valhallaSpot) < 16 * 16 && damage(p, 24.0F, 1.5)) launch(p, 0.6);
+                Gimmicks.title(this, "§c槍は大地を砕いた", "§fだれも受け止めなかった…");
+            } else {
+                float each = total / in.size();
+                for (ServerPlayer p : in) damage(p, each, 0.2);
+                if (in.size() == fs.size() && fs.size() >= 2) {
+                    Gimmicks.title(this, "§a全員で受け止めた！", "§f戦乙女がよろけた！");
+                    stagger = 80;
+                }
+            }
+            sl.sendParticles(ParticleTypes.EXPLOSION_EMITTER, valhallaSpot.x, valhallaSpot.y + 0.5, valhallaSpot.z, 1, 0, 0, 0, 0);
+            sl.sendParticles(ParticleTypes.END_ROD, valhallaSpot.x, valhallaSpot.y + 1, valhallaSpot.z, 80, 1.5, 2, 1.5, 0.2);
+            com.chigusa.jsnboss.vfx.Circles.flash(sl, valhallaSpot, com.chigusa.jsnboss.vfx.Circles.HOLY, (float) VALHALLA_R + 2);
+            playSound(SoundEvents.GENERIC_EXPLODE.value(), 2.0F, 0.8F);
+            shake(14);
+        }
     }
 
     // ============================================================ 大詠唱（第3形態）

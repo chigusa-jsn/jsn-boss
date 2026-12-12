@@ -680,5 +680,9 @@
   "item.jsnboss.kaguya_emblem_2": "輝夜の紋章 II",
   "emblem.jsnboss.kaguya.effect_2": "夜と月の上で、4秒ごとに体力 1 回復",
   "item.jsnboss.kaguya_emblem_3": "輝夜の紋章 III",
-  "emblem.jsnboss.kaguya.effect_3": "夜と月の上で、3秒ごとに体力 1 回復"
+  "emblem.jsnboss.kaguya.effect_3": "夜と月の上で、3秒ごとに体力 1 回復",
+  "entity.jsnboss.lightning_rod": "避雷針",
+  "item.jsnboss.lightning_rod_spawn_egg": "避雷針のスポーンエッグ",
+  "entity.jsnboss.yarn_ball": "毛玉",
+  "item.jsnboss.yarn_ball_spawn_egg": "毛玉のスポーンエッグ"
 }

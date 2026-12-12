@@ -1,0 +1,124 @@
+{
+ "format_version": "1.12.0",
+ "minecraft:geometry": [
+  {
+   "description": {
+    "identifier": "geometry.yarn_ball",
+    "texture_width": 64,
+    "texture_height": 64,
+    "visible_bounds_width": 6,
+    "visible_bounds_height": 5,
+    "visible_bounds_offset": [
+     0,
+     2,
+     0
+    ]
+   },
+   "bones": [
+    {
+     "name": "root",
+     "pivot": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "name": "ball",
+     "pivot": [
+      0,
+      6,
+      0
+     ],
+     "parent": "root",
+     "cubes": [
+      {
+       "origin": [
+        -6,
+        0,
+        -6
+       ],
+       "size": [
+        12,
+        12,
+        12
+       ],
+       "uv": [
+        0,
+        0
+       ]
+      },
+      {
+       "origin": [
+        -6.5,
+        3,
+        -6.5
+       ],
+       "size": [
+        13,
+        6,
+        13
+       ],
+       "uv": [
+        0,
+        25
+       ],
+       "rotation": [
+        0,
+        30,
+        0
+       ],
+       "pivot": [
+        0,
+        6,
+        0
+       ]
+      },
+      {
+       "origin": [
+        -1,
+        11,
+        -7
+       ],
+       "size": [
+        2,
+        2,
+        5
+       ],
+       "uv": [
+        0,
+        45
+       ],
+       "rotation": [
+        -30,
+        0,
+        0
+       ],
+       "pivot": [
+        0,
+        12,
+        -4.5
+       ]
+      },
+      {
+       "origin": [
+        -1,
+        9,
+        5
+       ],
+       "size": [
+        2,
+        2,
+        2
+       ],
+       "uv": [
+        15,
+        45
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

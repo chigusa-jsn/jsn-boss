@@ -47,7 +47,7 @@ public final class EarlyClassInit {
         "dungeon.machine.ReconDrone", "dungeon.machine.CogTank", "dungeon.machine.SteamAutomaton",
         "dungeon.machine.ClockworkMouse", "dungeon.machine.MiniDrone",
         "dungeon.elite.BladeWyvern", "dungeon.elite.BlackwingAttendant", "dungeon.elite.FoxfireMaiden", "dungeon.elite.TreantWarden",
-        "dungeon.moon.RegolithWorm", "dungeon.moon.MoonWolf", "dungeon.moon.StarJelly", "dungeon.moon.ShadowRay", "dungeon.moon.MeteorBeetle", "dungeon.moon.MeteorGolem", "dungeon.moon.Stardust", "dungeon.moon.CometKnight", "dungeon.moon.MoonLoot",
+        "dungeon.moon.RegolithWorm", "dungeon.moon.MoonWolf", "dungeon.moon.StarJelly", "dungeon.moon.ShadowRay", "dungeon.moon.MeteorBeetle", "dungeon.moon.MeteorGolem", "dungeon.moon.Stardust", "dungeon.moon.CometKnight", "dungeon.moon.MoonLoot", "dungeon.GimmickPart", "entity.Gimmicks",
         "dungeon.moon.GlowBat", "dungeon.moon.MoonShade", "dungeon.moon.FrostChild", "dungeon.moon.FrostSpider", "dungeon.moon.CrystalLizard", "dungeon.moon.CrystalGuardian", "dungeon.moon.MoonRabbit", "dungeon.moon.RabbitSoldier", "dungeon.moon.MoonGhost", "dungeon.moon.Gyokuto", "dungeon.moon.KaguyaPart", "dungeon.moon.Kaguya", "dungeon.moon.KaguyaBamboo", "dungeon.moon.KaguyaTreasure", "dungeon.moon.MoonEnvoy",
     };
 

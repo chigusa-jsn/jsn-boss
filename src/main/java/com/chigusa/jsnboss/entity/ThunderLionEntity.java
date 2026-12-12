@@ -5,6 +5,7 @@ import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
@@ -41,8 +42,10 @@ import java.util.UUID;
 /**
  * 雷の獅子。青い電気をまとった大きなライオン。突進・落雷・咆哮・地を走る雷・雷のリングで戦う。
  * 第2形態（HP1200以下）：全身に稲妻が走り、体に触れるだけでしびれる（帯電）。雷雲を呼ぶ。
+ * ギミック（1本目）避雷針：まわりに避雷針が4本立ち、15秒かけて雷が溜まる。全部壊すと獅子に落雷して麻痺、残すと本数ぶん全体に雷。
+ * ギミック（2本目）雷の連鎖：数人に雷の印。6秒後に落ちて、近く（6ブロック）の仲間へ次々に跳ねる。印がついたら離れる。
  */
-public class ThunderLionEntity extends AbstractBoss {
+public class ThunderLionEntity extends AbstractBoss implements com.chigusa.jsnboss.dungeon.GimmickPart.Host {
     private static final String A = "animation.thunder_lion.";
     private static final RawAnimation IDLE = RawAnimation.begin().thenLoop(A + "idle");
     private static final RawAnimation WALK = RawAnimation.begin().thenLoop(A + "walk");
@@ -80,6 +83,11 @@ public class ThunderLionEntity extends AbstractBoss {
     private final Set<UUID> hitThisAttack = new HashSet<>();
     private Vec3 rushDir = Vec3.ZERO;
     private int stormTicks;
+    // ---- ギミック
+    private final List<UUID> rods = new ArrayList<>();
+    private int rodTimer, rodCd = 200, chainTimer, chainCd = 120, stagger;
+    private final List<UUID> chainMarked = new ArrayList<>();
+    private static final int ROD_TIME = 300, CHAIN_TIME = 120;
 
     public ThunderLionEntity(EntityType<? extends Monster> type, Level level) {
         super(type, level, BossEvent.BossBarColor.YELLOW, BossEvent.BossBarColor.BLUE);
@@ -111,10 +119,24 @@ public class ThunderLionEntity extends AbstractBoss {
         return attack == Attack.PHASE_CHANGE;
     }
 
+    @Override
+    public boolean hurt(DamageSource source, float amount) {
+        return super.hurt(source, stagger > 0 ? amount * 1.3F : amount);
+    }
+
     // ============================================================ AI
     @Override
     protected void bossAiStep() {
         LivingEntity target = this.getTarget();
+        if (level() instanceof ServerLevel sl) tickGimmicks(sl, target);
+        if (stagger > 0) {                                      // 落雷を受けて麻痺している
+            stagger--;
+            this.getNavigation().stop();
+            this.setDeltaMovement(0, getDeltaMovement().y, 0);
+            if (stagger % 4 == 0 && level() instanceof ServerLevel sl)
+                sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 2, getZ(), 8, 1.0, 0.8, 1.0, 0.1);
+            return;
+        }
 
         if (isPhase2()) {
             charged();
@@ -141,6 +163,144 @@ public class ThunderLionEntity extends AbstractBoss {
             Attack next = chooseAttack(target);
             if (next != null) startAttack(next);
         }
+    }
+
+    // ============================================================ ギミック
+    private void tickGimmicks(ServerLevel sl, LivingEntity target) {
+        // ---- 避雷針（1本目）
+        if (rodTimer > 0) {
+            rodTimer--;
+            if (rodTimer % 5 == 0) {
+                for (Object o : aliveRods(sl)) {
+                    net.minecraft.world.entity.Entity r = (net.minecraft.world.entity.Entity) o;
+                    Vec3 a = r.position().add(0, 3.2, 0), b = this.position().add(0, 1.8, 0);
+                    for (int i = 0; i <= 8; i++) {
+                        Vec3 q = a.lerp(b, i / 8.0).add((random.nextDouble() - 0.5) * 0.4, (random.nextDouble() - 0.5) * 0.4, (random.nextDouble() - 0.5) * 0.4);
+                        sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, q.x, q.y, q.z, 1, 0, 0, 0, 0);
+                    }
+                }
+            }
+            if (rodTimer % 40 == 0 && rodTimer > 0) playSound(SoundEvents.BEACON_AMBIENT, 2.0F, 1.6F + (ROD_TIME - rodTimer) / 400F);
+            if (rodTimer == 0) {                                // 間に合わなかった：残った本数ぶん全体に雷
+                List<net.minecraft.world.entity.Entity> left = aliveRods(sl);
+                for (ServerPlayer p : Gimmicks.fighters(this, 32))
+                    for (int i = 0; i < left.size(); i++)
+                        LightningMarkEntity.spawn(this, p.getX() + (random.nextDouble() - 0.5) * 2, p.getZ() + (random.nextDouble() - 0.5) * 2, 10 + i * 6, 9.0F);
+                for (net.minecraft.world.entity.Entity r : left) r.discard();
+                rods.clear();
+                if (!left.isEmpty()) Gimmicks.title(this, "§c避雷針に雷が満ちた", "§f雷が降ってくる！");
+                rodCd = 800;
+            }
+        } else if (!isPhase2() && attack == Attack.NONE && stagger == 0 && getHealth() <= getMaxHealth() * 0.9F && --rodCd <= 0) {
+            startRods(sl);
+        }
+        // ---- 雷の連鎖（2本目）
+        if (chainTimer > 0) {
+            chainTimer--;
+            for (UUID u : chainMarked) {
+                if (sl.getEntity(u) instanceof ServerPlayer p && chainTimer % 4 == 0) {
+                    sl.sendParticles(new DustParticleOptions(BLUE, 1.6F), p.getX(), p.getY() + 2.4, p.getZ(), 4, 0.2, 0.1, 0.2, 0);
+                    sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, p.getX(), p.getY() + 1, p.getZ(), 3, 0.4, 0.6, 0.4, 0.05);
+                }
+            }
+            if (chainTimer == 0) chainStrike(sl);
+        } else if (isPhase2() && attack == Attack.NONE && stagger == 0 && --chainCd <= 0) {
+            startChain(sl);
+        }
+    }
+
+    private List<net.minecraft.world.entity.Entity> aliveRods(ServerLevel sl) {
+        List<net.minecraft.world.entity.Entity> out = new ArrayList<>();
+        for (UUID u : rods) {
+            var e = sl.getEntity(u);
+            if (e != null && e.isAlive()) out.add(e);
+        }
+        return out;
+    }
+
+    private void startRods(ServerLevel sl) {
+        rods.clear();
+        double a0 = random.nextDouble() * Math.PI * 2;
+        for (int i = 0; i < 4; i++) {
+            double a = a0 + i * Math.PI / 2, x = getX() + Math.cos(a) * 9, z = getZ() + Math.sin(a) * 9;
+            var r = com.chigusa.jsnboss.registry.ModDungeon.LIGHTNING_ROD.get().create(sl);
+            if (r == null) continue;
+            r.moveTo(x, groundY(x, getY() + 3, z), z, 0, 0);
+            r.setOwner(this);
+            sl.addFreshEntity(r);
+            sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, x, r.getY() + 2, z, 20, 0.3, 1.0, 0.3, 0.2);
+            rods.add(r.getUUID());
+        }
+        rodTimer = ROD_TIME;
+        Gimmicks.title(this, "§e避雷針", "§f雷が溜まりきる前に、4本ぜんぶ壊して！");
+        playSound(SoundEvents.TRIDENT_THUNDER.value(), 2.0F, 1.2F);
+    }
+
+    @Override
+    public void partBroken(com.chigusa.jsnboss.dungeon.GimmickPart part, DamageSource source) {
+        if (!(level() instanceof ServerLevel sl) || rodTimer <= 0) return;
+        rods.remove(part.getUUID());
+        playSound(SoundEvents.COPPER_BREAK, 2.0F, 0.8F);
+        if (!aliveRods(sl).isEmpty()) return;
+        // 全部壊した：溜まった雷が獅子に落ちる
+        rodTimer = 0;
+        rodCd = 900;
+        rods.clear();
+        var bolt = net.minecraft.world.entity.EntityType.LIGHTNING_BOLT.create(sl);
+        if (bolt != null) {
+            bolt.moveTo(getX(), getY(), getZ());
+            bolt.setVisualOnly(true);
+            sl.addFreshEntity(bolt);
+        }
+        setHealth(Math.max(1, getHealth() - 100));
+        stagger = 100;
+        attack = Attack.NONE;
+        Gimmicks.title(this, "§a雷が獅子に落ちた！", "§f獅子がしびれている。今がチャンス");
+    }
+
+    private void startChain(ServerLevel sl) {
+        List<ServerPlayer> fs = Gimmicks.fighters(this, 32);
+        if (fs.isEmpty()) { chainCd = 100; return; }
+        java.util.Collections.shuffle(fs, new java.util.Random(random.nextLong()));
+        chainMarked.clear();
+        int n = fs.size() >= 4 ? 2 : 1;
+        for (int i = 0; i < n; i++) chainMarked.add(fs.get(i).getUUID());
+        for (ServerPlayer p : fs) {
+            if (chainMarked.contains(p.getUUID())) Gimmicks.title(p, "§b雷の印", "§f6秒後に落ちる！ 仲間から離れて！");
+            else Gimmicks.title(p, "§b雷の連鎖", "§f印のついた仲間から離れて！");
+        }
+        chainTimer = CHAIN_TIME;
+        playSound(SoundEvents.BEACON_POWER_SELECT, 2.0F, 1.8F);
+    }
+
+    /** 印の人に落ちて、6ブロック以内の人へ次々に跳ねる */
+    private void chainStrike(ServerLevel sl) {
+        List<ServerPlayer> fs = Gimmicks.fighters(this, 40);
+        java.util.Deque<ServerPlayer> queue = new java.util.ArrayDeque<>();
+        Set<UUID> hit = new HashSet<>();
+        for (ServerPlayer p : fs) if (chainMarked.contains(p.getUUID())) { queue.add(p); hit.add(p.getUUID()); }
+        int jumps = 0;
+        while (!queue.isEmpty()) {
+            ServerPlayer p = queue.poll();
+            var bolt = net.minecraft.world.entity.EntityType.LIGHTNING_BOLT.create(sl);
+            if (bolt != null) { bolt.moveTo(p.getX(), p.getY(), p.getZ()); bolt.setVisualOnly(true); sl.addFreshEntity(bolt); }
+            damage(p, 12.0F, 0.3);
+            p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 40, 2));
+            for (ServerPlayer o : fs) {
+                if (hit.contains(o.getUUID()) || o.distanceToSqr(p) > 6 * 6) continue;
+                hit.add(o.getUUID());
+                queue.add(o);
+                jumps++;
+                Vec3 a = p.position().add(0, 1, 0), b = o.position().add(0, 1, 0);
+                for (int i = 0; i <= 10; i++) {
+                    Vec3 q = a.lerp(b, i / 10.0);
+                    sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, q.x, q.y, q.z, 2, 0.1, 0.1, 0.1, 0);
+                }
+            }
+        }
+        if (jumps > 0) Gimmicks.title(this, "§c雷が仲間へ跳ねた！", "§f印がついたら、離れよう");
+        chainMarked.clear();
+        chainCd = 500;
     }
 
     /** 帯電：第2形態の体に触れると 4 ダメージ＋鈍化（同じ相手には0.5秒に1回） */

@@ -13,6 +13,7 @@ import com.chigusa.jsnboss.dungeon.nature.*;
 import com.chigusa.jsnboss.dungeon.machine.*;
 import com.chigusa.jsnboss.dungeon.elite.*;
 import com.chigusa.jsnboss.dungeon.moon.*;
+import com.chigusa.jsnboss.dungeon.GimmickPart;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
@@ -237,6 +238,12 @@ public final class ModDungeon {
             ModDungeon.<KaguyaTreasure>mob("treasure_jewel", (t, l) -> new KaguyaTreasure(t, l, 3), 0.8F, 0.8F, true, KaguyaTreasure::createAttributes, 0x4AD0FF, 0xFFE27A);
     public static final DeferredHolder<EntityType<?>, EntityType<KaguyaTreasure>> TREASURE_SHELL =
             ModDungeon.<KaguyaTreasure>mob("treasure_shell", (t, l) -> new KaguyaTreasure(t, l, 4), 0.8F, 0.8F, true, KaguyaTreasure::createAttributes, 0xF0D8C8, 0xFFE27A);
+
+    // ------------------------------------------------------------ ボスのギミックで置くもの
+    public static final DeferredHolder<EntityType<?>, EntityType<GimmickPart>> LIGHTNING_ROD =
+            mob("lightning_rod", GimmickPart::new, 0.9F, 2.4F, true, GimmickPart::sturdy, 0xC87A4A, 0x9AE8FF);
+    public static final DeferredHolder<EntityType<?>, EntityType<GimmickPart>> YARN_BALL =
+            mob("yarn_ball", GimmickPart::new, 1.2F, 1.2F, true, GimmickPart::small, 0xE86A8A, 0xFFE27A);
 
     /** 月うさぎ（おとなしい。ダンジョンモブではないので TYPES には入れない） */
     public static final DeferredHolder<EntityType<?>, EntityType<MoonRabbit>> MOON_RABBIT = ENTITY_TYPES.register("moon_rabbit",
