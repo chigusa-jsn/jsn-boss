@@ -186,6 +186,9 @@ public class YggdrasilEntity extends AbstractBoss implements com.chigusa.jsnboss
     public boolean isPhase3() { return getPhase() >= 3; }
 
     @Override
+    protected double bossBarRange() { return 96.0; }
+
+    @Override
     protected void onPhaseChanged(int phase) {
         if (phase >= 3) this.bossEvent.setColor(BossEvent.BossBarColor.YELLOW);
     }

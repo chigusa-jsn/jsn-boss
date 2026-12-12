@@ -105,7 +105,21 @@ public abstract class AbstractBoss extends Monster implements GeoEntity {
         } else {
             if (getShake() > 0) this.entityData.set(SHAKE, getShake() - 1);
             updateBossBar();
+            if (tickCount % 10 == 0) updateBarViewers();
         }
+    }
+
+    /** ボスバーが見える距離（ブロック）。この中にいる人にだけボスバーを出す */
+    protected double bossBarRange() { return 64.0; }
+
+    private void updateBarViewers() {
+        if (!(level() instanceof net.minecraft.server.level.ServerLevel sl)) return;
+        double r = bossBarRange();
+        for (ServerPlayer p : new java.util.ArrayList<>(this.bossEvent.getPlayers()))
+            if (p.level() != sl || p.distanceToSqr(this) > r * r * 1.1) this.bossEvent.removePlayer(p);
+        if (!showsBossBar() || !isAlive()) return;
+        for (ServerPlayer p : sl.players())
+            if (p.distanceToSqr(this) <= r * r && !this.bossEvent.getPlayers().contains(p)) this.bossEvent.addPlayer(p);
     }
 
     @Override
@@ -291,7 +305,7 @@ public abstract class AbstractBoss extends Monster implements GeoEntity {
     @Override
     public void startSeenByPlayer(ServerPlayer player) {
         super.startSeenByPlayer(player);
-        if (showsBossBar()) this.bossEvent.addPlayer(player);
+        if (showsBossBar() && player.distanceToSqr(this) <= bossBarRange() * bossBarRange()) this.bossEvent.addPlayer(player);
     }
 
     @Override
