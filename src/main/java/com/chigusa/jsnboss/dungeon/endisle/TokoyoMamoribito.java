@@ -105,6 +105,7 @@ public class TokoyoMamoribito extends DungeonMob {
     @Override
     protected void dropCustomDeathLoot(ServerLevel level, DamageSource source, boolean recentlyHit) {
         super.dropCustomDeathLoot(level, source, recentlyHit);
+        MoonLoot.drop(this, "utsuro_silver_template", 1, 1, 1.0F);
         MoonLoot.drop(this, "tokoyo_feather", 2, 4, 1.0F);
         MoonLoot.drop(this, "utsuro_silver_ingot", 4, 8, 1.0F);
         MoonLoot.drop(this, "utsuro_tear", 2, 4, 1.0F);

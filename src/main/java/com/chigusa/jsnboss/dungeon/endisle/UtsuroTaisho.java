@@ -89,6 +89,7 @@ public class UtsuroTaisho extends DungeonMob {
         MoonLoot.drop(this, "utsuro_silver_ingot", 2, 4, 1.0F);
         MoonLoot.drop(this, "utsuro_shard", 4, 8, 1.0F);
         MoonLoot.drop(this, "utsuro_tear", 1, 2, 0.6F);
+        MoonLoot.drop(this, "utsuro_silver_template", 1, 1, 0.5F);
         MoonLoot.drop(this, "tokoyo_feather", 1, 1, 0.5F);
     }
 }
