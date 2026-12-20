@@ -716,5 +716,19 @@
   "entity.jsnboss.white_flower": "白い花",
   "item.jsnboss.white_flower_spawn_egg": "白い花のスポーンエッグ",
   "entity.jsnboss.element_crystal": "属性の結晶",
-  "item.jsnboss.element_crystal_spawn_egg": "属性の結晶のスポーンエッグ"
+  "item.jsnboss.element_crystal_spawn_egg": "属性の結晶のスポーンエッグ",
+  "entity.jsnboss.utsuro_musha": "虚ろ武者",
+  "item.jsnboss.utsuro_musha_spawn_egg": "虚ろ武者のスポーンエッグ",
+  "entity.jsnboss.uki_tourou": "浮き灯籠",
+  "item.jsnboss.uki_tourou_spawn_egg": "浮き灯籠のスポーンエッグ",
+  "entity.jsnboss.shishou_kui": "紫晶喰い",
+  "item.jsnboss.shishou_kui_spawn_egg": "紫晶喰いのスポーンエッグ",
+  "entity.jsnboss.utsuro_taisho": "虚ろの大将",
+  "item.jsnboss.utsuro_taisho_spawn_egg": "虚ろの大将のスポーンエッグ",
+  "entity.jsnboss.oo_tourou": "大灯籠",
+  "item.jsnboss.oo_tourou_spawn_egg": "大灯籠のスポーンエッグ",
+  "entity.jsnboss.shishou_joou": "紫晶の女王",
+  "item.jsnboss.shishou_joou_spawn_egg": "紫晶の女王のスポーンエッグ",
+  "entity.jsnboss.tokoyo_mamoribito": "常世の守り人",
+  "item.jsnboss.tokoyo_mamoribito_spawn_egg": "常世の守り人のスポーンエッグ"
 }

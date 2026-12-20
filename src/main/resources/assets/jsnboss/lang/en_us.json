@@ -716,5 +716,19 @@
   "entity.jsnboss.white_flower": "White Flower",
   "item.jsnboss.white_flower_spawn_egg": "White Flower Spawn Egg",
   "entity.jsnboss.element_crystal": "Element Crystal",
-  "item.jsnboss.element_crystal_spawn_egg": "Element Crystal Spawn Egg"
+  "item.jsnboss.element_crystal_spawn_egg": "Element Crystal Spawn Egg",
+  "entity.jsnboss.utsuro_musha": "Hollow Samurai",
+  "item.jsnboss.utsuro_musha_spawn_egg": "Hollow Samurai Spawn Egg",
+  "entity.jsnboss.uki_tourou": "Floating Lantern",
+  "item.jsnboss.uki_tourou_spawn_egg": "Floating Lantern Spawn Egg",
+  "entity.jsnboss.shishou_kui": "Crystal Eater",
+  "item.jsnboss.shishou_kui_spawn_egg": "Crystal Eater Spawn Egg",
+  "entity.jsnboss.utsuro_taisho": "Hollow General",
+  "item.jsnboss.utsuro_taisho_spawn_egg": "Hollow General Spawn Egg",
+  "entity.jsnboss.oo_tourou": "Great Lantern",
+  "item.jsnboss.oo_tourou_spawn_egg": "Great Lantern Spawn Egg",
+  "entity.jsnboss.shishou_joou": "Crystal Queen",
+  "item.jsnboss.shishou_joou_spawn_egg": "Crystal Queen Spawn Egg",
+  "entity.jsnboss.tokoyo_mamoribito": "Guardian of Tokoyo",
+  "item.jsnboss.tokoyo_mamoribito_spawn_egg": "Guardian of Tokoyo Spawn Egg"
 }

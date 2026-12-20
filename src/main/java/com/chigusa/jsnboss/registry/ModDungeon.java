@@ -13,6 +13,7 @@ import com.chigusa.jsnboss.dungeon.nature.*;
 import com.chigusa.jsnboss.dungeon.machine.*;
 import com.chigusa.jsnboss.dungeon.elite.*;
 import com.chigusa.jsnboss.dungeon.moon.*;
+import com.chigusa.jsnboss.dungeon.endisle.*;
 import com.chigusa.jsnboss.dungeon.GimmickPart;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
@@ -277,6 +278,22 @@ public final class ModDungeon {
     public static final DeferredHolder<EntityType<?>, EntityType<GimmickPart>> YARN_BALL =
             mob("yarn_ball", GimmickPart::new, 1.2F, 1.2F, true, GimmickPart::small, 0xE86A8A, 0xFFE27A);
 
+    // ------------------------------------------------------------ エンドの外側の島（jsn-Craft の虚ろの社・砦・天空の塔）
+    public static final DeferredHolder<EntityType<?>, EntityType<UtsuroMusha>> UTSURO_MUSHA =
+            mob("utsuro_musha", UtsuroMusha::new, 0.8F, 2.4F, false, UtsuroMusha::createAttributes, 0x2A1A40, 0xC890FF);
+    public static final DeferredHolder<EntityType<?>, EntityType<UkiTourou>> UKI_TOUROU =
+            mob("uki_tourou", UkiTourou::new, 0.7F, 1.2F, true, UkiTourou::createAttributes, 0xF0E4C8, 0xB070FF);
+    public static final DeferredHolder<EntityType<?>, EntityType<ShishouKui>> SHISHOU_KUI =
+            mob("shishou_kui", ShishouKui::new, 1.1F, 0.9F, false, ShishouKui::createAttributes, 0x2A2038, 0x9A6AE0);
+    public static final DeferredHolder<EntityType<?>, EntityType<UtsuroTaisho>> UTSURO_TAISHO =
+            mob("utsuro_taisho", UtsuroTaisho::new, 1.2F, 3.6F, false, UtsuroTaisho::createAttributes, 0x1A1028, 0xFFE080);
+    public static final DeferredHolder<EntityType<?>, EntityType<OoTourou>> OO_TOUROU =
+            mob("oo_tourou", OoTourou::new, 1.4F, 3.0F, true, OoTourou::createAttributes, 0xC8CBA0, 0xB070FF);
+    public static final DeferredHolder<EntityType<?>, EntityType<ShishouJoou>> SHISHOU_JOOU =
+            mob("shishou_joou", ShishouJoou::new, 1.8F, 1.6F, false, ShishouJoou::createAttributes, 0x120C1A, 0xE0C8FF);
+    public static final DeferredHolder<EntityType<?>, EntityType<TokoyoMamoribito>> TOKOYO_MAMORIBITO =
+            mob("tokoyo_mamoribito", TokoyoMamoribito::new, 1.2F, 3.8F, true, TokoyoMamoribito::createAttributes, 0xE8E4F4, 0xFFE080);
+
     /** 月うさぎ（おとなしい。ダンジョンモブではないので TYPES には入れない） */
     public static final DeferredHolder<EntityType<?>, EntityType<MoonRabbit>> MOON_RABBIT = ENTITY_TYPES.register("moon_rabbit",
             () -> EntityType.Builder.of(MoonRabbit::new, MobCategory.CREATURE).sized(0.5F, 0.7F).clientTrackingRange(8).build("moon_rabbit"));
@@ -339,6 +356,17 @@ public final class ModDungeon {
         RENDER_SCALE.put("frost_spider", 1.2F);
         RENDER_SCALE.put("crystal_lizard", 1.4F);
         RENDER_SCALE.put("glow_bat", 1.2F);
+        TRANSLUCENT.add("utsuro_musha");
+        TRANSLUCENT.add("utsuro_taisho");
+        TRANSLUCENT.add("tokoyo_mamoribito");
+        MID_BAR_COLOR.put("utsuro_taisho", 0xFFC890FF);
+        RENDER_SCALE.put("utsuro_taisho", 1.5F);
+        MID_BAR_COLOR.put("oo_tourou", 0xFFB070FF);
+        RENDER_SCALE.put("oo_tourou", 1.6F);
+        MID_BAR_COLOR.put("shishou_joou", 0xFFE0C8FF);
+        RENDER_SCALE.put("shishou_joou", 1.6F);
+        MID_BAR_COLOR.put("tokoyo_mamoribito", 0xFFFFF0C0);
+        RENDER_SCALE.put("tokoyo_mamoribito", 1.8F);
     }
 
     private static <T extends DungeonMob> DeferredHolder<EntityType<?>, EntityType<T>> mob(
