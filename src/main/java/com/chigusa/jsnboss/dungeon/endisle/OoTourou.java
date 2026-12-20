@@ -86,6 +86,6 @@ public class OoTourou extends DungeonMob {
         super.dropCustomDeathLoot(level, source, recentlyHit);
         MoonLoot.drop(this, "utsuro_silver_ingot", 2, 4, 1.0F);
         MoonLoot.drop(this, "utsuro_tear", 2, 3, 1.0F);
-        MoonLoot.drop(this, "tokoyo_feather", 1, 1, 0.3F);
+        MoonLoot.drop(this, "tokoyo_feather", 1, 1, 0.5F);
     }
 }
